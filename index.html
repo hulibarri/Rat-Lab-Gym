@@ -81,6 +81,24 @@ canvas{width:100%;height:150px;display:block;margin:8px 0}
 .hide{display:none!important}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);background:#eaf7ef;color:#0b1a12;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
+.dots{display:flex;gap:6px;margin:0 0 12px}
+.dots button{flex:1;height:9px;border-radius:5px;border:0;background:var(--line);padding:0}
+.dots .part{background:var(--accd)}.dots .fin{background:var(--acc)}
+.dots .cur{outline:2px solid var(--text);outline-offset:2px}
+.navrow{display:flex;gap:10px}.navrow .btn{flex:1;margin:6px 0}
+.btn.soft{background:#1d3a2a;color:var(--acc)}.btn:disabled{opacity:.35}
+.target{display:flex;align-items:baseline;gap:10px;margin:10px 0 4px;flex-wrap:wrap}
+.tw{font-size:30px;font-weight:800;color:var(--acc);line-height:1.1}.tr{color:var(--text);font-size:15px;opacity:.8}
+.tip{font-size:14px;color:var(--mute);margin:4px 0 8px}
+.hint{font-size:12px;color:var(--mute);margin:10px 0 2px}
+.feel{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.links{display:flex;gap:14px;margin-top:8px}
+.plan{margin:10px 0 6px;padding-left:22px;font-size:15px}.plan li{margin:4px 0}
+.tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;margin-left:4px}
+.tag.up{background:#123d25;color:#93f2bd}.tag.down{background:#3d1b1b;color:#ffb8b8}
+.sum{padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.sum:first-of-type{border-top:0}.sum span:last-child{text-align:right;font-weight:600}
+.sum .up{color:#93f2bd}.sum .down{color:#ffb8b8}.sum .cap{color:#ffd98a}.sum .hold{color:var(--mute);font-weight:500}
 ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}
 </style>
 </head>
@@ -97,7 +115,7 @@ ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}
 <button data-act="tab" data-t="settings"><span class="ic">⚙️</span>Settings</button>
 </nav>
 <script>
-const VERSION='1.3';
+const VERSION='1.4';
 const LS='speedgym.v1';
 
 /* ---------- EQUIPMENT ---------- */
@@ -212,7 +230,7 @@ const OPT={};W.forEach(w=>w.slots.forEach(s=>s.o.forEach(o=>OPT[o.n]=o)));
 const REST={load:120,power:75,bw:60,time:30,speed:60};
 
 /* ---------- STATE ---------- */
-function def(){const eq={};EQUIP.forEach(e=>eq[e[0]]=true);return{unit:'lb',equip:eq,dbmax:120,setup:'Full gym',setups:{},hist:{},sessions:[],chs:[],bw:[],pref:{},draft:null,last:null,rest:true,tab:'train',liftSel:''}}
+function def(){const eq={};EQUIP.forEach(e=>eq[e[0]]=true);return{unit:'lb',equip:eq,dbmax:120,setup:'Full gym',setups:{},hist:{},sessions:[],chs:[],bw:[],pref:{},draft:null,last:null,rest:true,tab:'train',liftSel:'',summary:null}}
 function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s)return Object.assign(def(),s)}catch(e){}return def()}
 let S=load();
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
@@ -264,41 +282,57 @@ function rec(o){
 /* ---------- DRAFT ---------- */
 function pickOpt(wid,i){const sl=WK[wid].slots[i],av=sl.o.filter(avail),p=S.pref[wid+i];return av.find(o=>o.n===p)||av[0]||sl.o[sl.o.length-1]}
 function newEntry(o){const rc=rec(o);return{opt:o.n,eff:'',sets:Array.from({length:o.s},()=>({w:rc.w!=null?rc.w:'',r:'',done:false}))}}
-function startDraft(wid){S.draft={wid,ex:WK[wid].slots.map((s,i)=>newEntry(pickOpt(wid,i)))}}
+function startDraft(wid){S.draft={wid,cur:0,ex:WK[wid].slots.map((s,i)=>newEntry(pickOpt(wid,i)))}}
 function refreshDraft(){if(!S.draft)return;S.draft.ex=S.draft.ex.map((e,i)=>e.sets.some(s=>s.done)?e:newEntry(pickOpt(S.draft.wid,i)))}
 
 /* ---------- RENDER: TRAIN ---------- */
 function rTrain(){
- const nx=nextW();
- let h=`<div class="seg">${W.map(w=>`<button data-act="pick" data-w="${w.id}" class="${S.draft&&S.draft.wid===w.id?'on':''}"><b>${w.id}</b><span>${w.name}</span>${w.id===nx?'<i>next</i>':''}</button>`).join('')}</div>`;
- h+=`<div class="gearline">Gear: <b>${esc(S.setup)}</b><button class="link" data-act="tab" data-t="gear">change</button></div>`;
- if(!S.draft){
-  h+=`<div class="card"><h2>Built for high clubhead speed</h2><div class="mute">You already swing fast. This keeps the speed and builds the strength and durability behind it. Rotate <b>A → B → C</b>, 2–3 days a week with a day between. Do Speed Day fresh, not after a round. Exercises swap automatically to match whatever gear you toggle on.</div></div>`;
-  h+=W.map(w=>`<div class="card"><div class="slot">Workout ${w.id}${w.id===nx?' · next up':''}</div><div class="exname">${w.name}</div><div class="rx">${w.sub} · ${w.slots.length} exercises</div><button class="btn${w.id===nx?'':' ghost'}" data-act="pick" data-w="${w.id}">Start Workout ${w.id}</button></div>`).join('');
-  return h;
- }
- const w=WK[S.draft.wid],done=S.draft.ex.filter(e=>e.sets.some(s=>s.done)).length;
- h+=`<div class="whead"><b>Workout ${w.id} · ${w.name}</b><span class="mute">${done}/${w.slots.length}</span></div>`;
- S.draft.ex.forEach((e,i)=>h+=exCard(i,e));
- h+=`<button class="btn" data-act="finish">Finish & Save</button><button class="btn ghost" data-act="discard">Discard workout</button>`;
+ if(S.summary)return rSummary();
+ if(!S.draft)return rHome();
+ const w=WK[S.draft.wid],ex=S.draft.ex,c=Math.min(S.draft.cur||0,ex.length-1),last=c===ex.length-1;
+ let h=`<div class="whead"><b>Workout ${w.id} · ${w.name}</b><span class="mute">Exercise ${c+1} of ${ex.length}</span></div>`;
+ h+=`<div class="dots">${ex.map((e,i)=>{const f=e.sets.length&&e.sets.every(x=>x.done),p=e.sets.some(x=>x.done);return`<button data-act="go" data-i="${i}" class="${i===c?'cur':''}${f?' fin':p?' part':''}" aria-label="Exercise ${i+1}"></button>`}).join('')}</div>`;
+ h+=exCard(c,ex[c]);
+ const done=ex[c].sets.every(x=>x.done);
+ h+=`<div class="navrow"><button class="btn ghost" data-act="prev"${c===0?' disabled':''}>← Back</button>`+(last?`<button class="btn" data-act="finish">Finish ✓</button>`:`<button class="btn${done?'':' soft'}" data-act="next">Next →</button>`)+`</div>`;
+ h+=`<div style="text-align:center;margin-top:16px">${last?'':'<button class="link m" data-act="finish">Finish early</button> · '}<button class="link m" data-act="discard">Discard workout</button></div>`;
+ return h;
+}
+function rHome(){
+ const nx=nextW(),w=WK[nx];
+ let h=`<div class="gearline">Training at <b>${esc(S.setup)}</b><button class="link" data-act="tab" data-t="gear">Change</button></div>`;
+ h+=`<div class="card"><div class="slot">Next up</div><div class="exname" style="font-size:23px">Workout ${w.id} · ${w.name}</div><div class="rx">${w.sub}</div><ol class="plan">${w.slots.map((sl,i)=>{const o=pickOpt(nx,i),r=rec(o);return`<li>${esc(o.n)}${r.cls==='up'?'<span class="tag up">⬆ move up</span>':r.cls==='down'?'<span class="tag down">⬇ drop</span>':''}</li>`}).join('')}</ol><button class="btn" data-act="pick" data-w="${nx}">Start Workout ${w.id}</button></div>`;
+ h+=`<div class="mute" style="margin:6px 2px 8px">Or do a different one today</div><div class="seg">${W.map(x=>`<button data-act="pick" data-w="${x.id}" class="${x.id===nx?'on':''}"><b>${x.id}</b><span>${x.name}</span></button>`).join('')}</div>`;
+ h+=`<div class="card"><h2>How it works</h2><div class="mute">Rotate A → B → C, 2–3 days a week. Each exercise tells you today's weight. Tap ✓ after every set. Hit the top of the reps on every set and it moves you up next time.</div></div>`;
  return h;
 }
 function exCard(i,e){
  const sl=WK[S.draft.wid].slots[i],o=OPT[e.opt]||sl.o[0],rc=rec(o),L=lab(o);
  let av=sl.o.filter(avail);if(!av.includes(o))av=[o,...av];
  const rr=o.r[0]===o.r[1]?o.r[0]:o.r[0]+'–'+o.r[1];
- let h=`<div class="card ex"><div class="slot">${i+1}. ${esc(sl.k)}</div><div class="nmrow"><div class="exname">${esc(o.n)}</div><a class="how" href="${vid(o)}" target="_blank" rel="noopener">▶ How-to</a></div><div class="rx">${o.s} × ${rr} ${L}${o.ph?' · per hand':''}${o.ps?' · each side':''}</div>`;
- if(av.length>1)h+=`<select data-act="swap" data-i="${i}">${av.map(x=>`<option value="${esc(x.n)}"${x===o?' selected':''}>${x===o?'⇄ Swap: ':''}${esc(x.n)}</option>`).join('')}</select>`;
- h+=`<div class="rec ${rc.cls}">${rc.msg}</div>`;
- if(o.cue)h+=`<div class="cue">${esc(o.cue)}</div>`;
+ const tw=o.t==='load'?(rc.w!=null?`${rc.w} ${S.unit}`:'Pick a weight'):'';
+ let h=`<div class="card ex"><div class="slot">${esc(sl.k)}</div><div class="nmrow"><div class="exname">${esc(o.n)}</div><a class="how" href="${vid(o)}" target="_blank" rel="noopener">▶ How-to</a></div>`;
+ h+=`<div class="target">${tw?`<span class="tw">${tw}</span>`:''}<span class="tr">${o.s} sets × ${rr} ${L}${o.ph?' · per hand':''}${o.ps?' · each side':''}</span></div>`;
+ h+=(rc.cls==='up'||rc.cls==='down'||rc.cls==='cap')?`<div class="rec ${rc.cls}">${rc.msg}</div>`:`<div class="tip">${rc.msg}</div>`;
+ if(o.cue)h+=`<div class="cue">💡 ${esc(o.cue)}</div>`;
+ h+=`<div class="hint">${o.t==='load'?S.unit+' × '+L:L} — tap ✓ when each set is done</div>`;
  e.sets.forEach((s,j)=>{
   h+=`<div class="set${s.done?' done':''}"><span class="n">${j+1}</span>`
    +(o.t==='load'?`<input data-act="in" data-i="${i}" data-j="${j}" data-f="w" type="number" inputmode="decimal" step="any" value="${s.w}" placeholder="${S.unit}"><span class="x">×</span>`:'')
    +`<input data-act="in" data-i="${i}" data-j="${j}" data-f="r" type="number" inputmode="decimal" step="any" value="${s.r}" placeholder="${rc.tr!=null?rc.tr:''}"><span class="u">${L}</span><button class="chk" data-act="done" data-i="${i}" data-j="${j}">✓</button></div>`;
  });
- h+=`<div class="row" style="margin-top:8px">`;
- if(o.t==='load'||o.t==='bw')h+=['easy','solid','grind'].map(x=>`<button class="chip${e.eff===x?' on':''}" data-act="eff" data-i="${i}" data-v="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('');
- h+=`<span style="flex:1"></span><button class="link" data-act="addset" data-i="${i}">+ set</button>${e.sets.length>1?`<button class="link m" data-act="rmset" data-i="${i}">− set</button>`:''}</div></div>`;
+ if(o.t==='load'||o.t==='bw')h+=`<div class="feel"><span class="mute">How did it feel?</span>${['easy','solid','grind'].map(x=>`<button class="chip${e.eff===x?' on':''}" data-act="eff" data-i="${i}" data-v="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div>`;
+ h+=`<div class="links">${av.length>1?`<button class="link" data-act="swaptog" data-i="${i}">⇄ Swap exercise</button>`:''}<span style="flex:1"></span><button class="link m" data-act="addset" data-i="${i}">+ set</button>${e.sets.length>1?`<button class="link m" data-act="rmset" data-i="${i}">− set</button>`:''}</div>`;
+ if(S.draft.swap===i)h+=`<select data-act="swap" data-i="${i}">${av.map(x=>`<option value="${esc(x.n)}"${x===o?' selected':''}>${esc(x.n)}</option>`).join('')}</select>`;
+ return h+`</div>`;
+}
+function rSummary(){
+ const m=S.summary;
+ let h=`<div class="card"><div class="exname" style="font-size:23px">Workout ${m.wid} saved 💪</div>${m.sp?`<div class="tip">Top speed today: <b>${m.sp} mph</b>${m.pr?' — new PR 🚀':''}</div>`:''}</div>`;
+ h+=`<div class="card"><h2>Next time</h2>`;
+ if(!m.items.length)h+=`<div class="mute">Nothing to adjust.</div>`;
+ m.items.forEach(x=>{const t=x.cls==='up'?(x.w!=null?`⬆ ${x.w} ${S.unit}`:'⬆ harder version'):x.cls==='down'?`⬇ ${x.w} ${S.unit}`:x.cls==='cap'?'🔒 maxed, slow it down':'Same, beat your reps';h+=`<div class="sum"><span>${esc(x.n)}</span><span class="${x.cls}">${t}</span></div>`});
+ h+=`</div><button class="btn" data-act="sumdone">Done</button><button class="btn ghost" data-act="sumprog">See progress</button>`;
  return h;
 }
 
@@ -406,7 +440,7 @@ document.addEventListener('click',ev=>{
  const a=b.dataset.act,i=+b.dataset.i,j=+b.dataset.j;
  switch(a){
  case'tab':S.tab=b.dataset.t;save();render();scrollTo(0,0);break;
- case'pick':{const w=b.dataset.w;if(S.draft&&S.draft.wid===w)break;
+ case'pick':{const w=b.dataset.w;S.summary=null;if(S.draft&&S.draft.wid===w)break;
   if(S.draft&&S.draft.ex.some(e=>e.sets.some(s=>s.done))&&!confirm('Switch workouts? Sets you checked in this one will be lost.'))break;
   startDraft(w);save();render();scrollTo(0,0);break}
  case'done':{const e=S.draft.ex[i],s=e.sets[j],o=OPT[e.opt],rc=rec(o);s.done=!s.done;
@@ -418,6 +452,12 @@ document.addEventListener('click',ev=>{
  case'addset':{const e=S.draft.ex[i],l=e.sets[e.sets.length-1];e.sets.push({w:l?l.w:'',r:'',done:false});save();render();break}
  case'rmset':{S.draft.ex[i].sets.pop();save();render();break}
  case'finish':finish();break;
+ case'go':S.draft.cur=i;S.draft.swap=null;save();render();scrollTo(0,0);break;
+ case'next':S.draft.cur=Math.min((S.draft.cur||0)+1,S.draft.ex.length-1);S.draft.swap=null;save();render();scrollTo(0,0);break;
+ case'prev':S.draft.cur=Math.max((S.draft.cur||0)-1,0);S.draft.swap=null;save();render();scrollTo(0,0);break;
+ case'swaptog':S.draft.swap=S.draft.swap===i?null:i;save();render();break;
+ case'sumdone':S.summary=null;save();render();scrollTo(0,0);break;
+ case'sumprog':S.summary=null;S.tab='progress';save();render();scrollTo(0,0);break;
  case'discard':if(confirm('Discard this workout?')){S.draft=null;save();render();scrollTo(0,0)}break;
  case'tplus':tEnd+=30000;$('#timer').classList.remove('hide');clearInterval(tInt);tInt=setInterval(tick,250);tick();break;
  case'tskip':clearInterval(tInt);tEnd=0;$('#timer').classList.add('hide');break;
@@ -445,7 +485,7 @@ document.addEventListener('input',ev=>{
 });
 document.addEventListener('change',ev=>{
  const t=ev.target;
- if(t.dataset.act==='swap'){const i=+t.dataset.i;S.pref[S.draft.wid+i]=t.value;S.draft.ex[i]=newEntry(OPT[t.value]);save();render()}
+ if(t.dataset.act==='swap'){const i=+t.dataset.i;S.pref[S.draft.wid+i]=t.value;S.draft.ex[i]=newEntry(OPT[t.value]);S.draft.swap=null;save();render()}
  if(t.dataset.act==='liftsel'){S.liftSel=t.value;save();render()}
  if(t.dataset.act==='dbmax')render();
 });
@@ -456,15 +496,16 @@ $('#fileIn').addEventListener('change',ev=>{
 });
 
 function finish(){
- const d=S.draft,dt=today();let n=0,sp=0;
+ const d=S.draft,dt=today(),prev=bestCHS(),logged=[];let sp=0;
  d.ex.forEach(e=>{
   const o=OPT[e.opt],sets=e.sets.filter(s=>s.done).map(s=>({w:+s.w||0,r:+s.r||0}));if(!sets.length)return;
-  (S.hist[e.opt]=S.hist[e.opt]||[]).push({d:dt,sets,eff:e.eff});n++;
-  if(o&&o.t==='speed'){const m=Math.max(...sets.map(s=>s.r));if(m>0){S.chs.push({d:dt,v:m,src:o.n});sp=m}}
+  (S.hist[e.opt]=S.hist[e.opt]||[]).push({d:dt,sets,eff:e.eff});logged.push(o);
+  if(o&&o.t==='speed'){const m=Math.max(...sets.map(s=>s.r));if(m>0){S.chs.push({d:dt,v:m,src:o.n});sp=Math.max(sp,m)}}
  });
- if(!n){toast('Check off at least one set first');return}
- S.sessions.push({d:dt,w:d.wid,n});S.last=d.wid;S.draft=null;S.tab='progress';save();render();scrollTo(0,0);
- toast(sp&&sp>=bestCHS()?`Saved. New speed PR: ${sp} mph 🚀`:`Workout ${d.wid} saved 💪`);
+ if(!logged.length){toast('Tap ✓ on at least one set first');return}
+ S.sessions.push({d:dt,w:d.wid,n:logged.length});S.last=d.wid;S.draft=null;
+ S.summary={wid:d.wid,sp,pr:sp>0&&sp>prev,items:logged.filter(o=>o&&(o.t==='load'||o.t==='bw')).map(o=>{const r=rec(o);return{n:o.n,cls:r.cls==='info'?'hold':r.cls,w:r.w}})};
+ save();render();scrollTo(0,0);
 }
 
 if(S.draft){S.draft.ex=S.draft.ex.map((e,i)=>OPT[e.opt]?e:newEntry(pickOpt(S.draft.wid,i)))}
