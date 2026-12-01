@@ -115,7 +115,7 @@ ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}
 <button data-act="tab" data-t="settings"><span class="ic">⚙️</span>Settings</button>
 </nav>
 <script>
-const VERSION='1.5';
+const VERSION='1.6';
 const LS='speedgym.v1';
 
 /* ---------- EQUIPMENT ---------- */
@@ -444,7 +444,8 @@ async function cloudSync(){clearTimeout(cTimer);cTimer=null;if(!cKey()||cBusy)re
 function loadCloud(d){const tab=S.tab;S=Object.assign(def(),d);S.tab=tab;S.summary=null;save(true);render()}
 async function cloudPull(){if(!cKey())return;
  try{const d=await cloudGet();cErr='';
-  if(d&&(d.savedAt||0)>(S.savedAt||0)){loadCloud(d);lsSet(CLOUD.ak,String(Date.now()));toast('Loaded your latest cloud save')}
+  if(d&&!lsGet(CLOUD.ak)){if(confirm(`Found a Rat Lab Gym cloud save with ${(d.sessions||[]).length} workouts. Load it onto this phone?\n\nCancel = keep this phone's data and replace the cloud copy.`)){loadCloud(d);lsSet(CLOUD.ak,String(Date.now()));toast('Cloud save loaded')}else cloudSync()}
+  else if(d&&(d.savedAt||0)>(S.savedAt||0)){loadCloud(d);lsSet(CLOUD.ak,String(Date.now()));toast('Loaded your latest cloud save')}
   else if(!d||(S.savedAt||0)>(d.savedAt||0))cloudSync();
  }catch(e){cErr=errMsg(e)}
  if(S.tab==='settings')render()}
