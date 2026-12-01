@@ -35,6 +35,8 @@ h2{font-size:15px;margin:0 0 8px}
 .slot{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .exname{font-weight:700;font-size:18px;margin-top:2px}
 .rx{color:var(--mute);font-size:13px}
+.nmrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.how{flex:none;background:#2a1414;color:#ff8a8a;border:1px solid #4a2222;border-radius:16px;padding:5px 10px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;margin-top:2px}
 select,.inp{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:16px;max-width:100%}
 .ex select{width:100%;margin-top:8px;font-size:15px}
 .rec{margin:10px 0 6px;padding:9px 11px;border-radius:10px;font-size:14px;background:var(--card2)}
@@ -95,7 +97,7 @@ ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}
 <button data-act="tab" data-t="settings"><span class="ic">⚙️</span>Settings</button>
 </nav>
 <script>
-const VERSION='1.1';
+const VERSION='1.2';
 const LS='speedgym.v1';
 
 /* ---------- EQUIPMENT ---------- */
@@ -129,7 +131,7 @@ const W=[
   {n:'Leg Press',req:['legpress'],t:'load',s:4,r:[6,10],inc:20,cue:'Deep as you can without your low back peeling off the pad.'},
   {n:'DB Goblet Squat',req:['dumbbells'],t:'load',s:4,r:[8,12],inc:5,cue:'One dumbbell at your chest. 2-sec lower, explode up.'},
   {n:'KB Goblet Squat',req:['kettlebell'],t:'load',s:4,r:[8,12],inc:10},
-  {n:'Tempo Squat (bodyweight)',req:[],t:'bw',s:3,r:[15,25],harder:'hold a backpack or pause 3 sec at the bottom',cue:'3 sec down, explode up.'}]},
+  {n:'Tempo Squat (bodyweight)',q:'tempo bodyweight squat',req:[],t:'bw',s:3,r:[15,25],harder:'hold a backpack or pause 3 sec at the bottom',cue:'3 sec down, explode up.'}]},
  {k:'Single leg',o:[
   {n:'DB Bulgarian Split Squat',req:['dumbbells','bench'],t:'load',s:3,r:[6,10],inc:5,ph:1,ps:1,cue:'Rear foot on the bench. Front leg does the work.'},
   {n:'DB Reverse Lunge',req:['dumbbells'],t:'load',s:3,r:[8,10],inc:5,ph:1,ps:1},
@@ -142,7 +144,7 @@ const W=[
   {n:'Single-Leg RDL (bodyweight)',req:[],t:'bw',s:3,r:[8,12],ps:1,harder:'hold a backpack or slow 4-sec lower'}]},
  {k:'Hamstrings',o:[
   {n:'Leg Curl Machine',req:['legcurl'],t:'load',s:3,r:[8,12],inc:10},
-  {n:'Towel Hamstring Curl',req:[],t:'bw',s:3,r:[8,15],harder:'do it single leg',cue:'Heels on a towel on a smooth floor, hips up, pull heels in.'}]},
+  {n:'Towel Hamstring Curl',q:'towel sliding hamstring curl',req:[],t:'bw',s:3,r:[8,15],harder:'do it single leg',cue:'Heels on a towel on a smooth floor, hips up, pull heels in.'}]},
  {k:'Lateral / lead hip',o:[
   {n:'DB Lateral Lunge',req:['dumbbells'],t:'load',s:3,r:[6,10],inc:5,ps:1,cue:'Goblet hold. Sit back into the hip.'},
   {n:'Cossack Squat',req:[],t:'bw',s:2,r:[6,10],ps:1,harder:'hold a weight at your chest'}]},
@@ -153,12 +155,12 @@ const W=[
 ]},
 {id:'B',name:'Upper + Rotation',sub:'Throws · push · pull',slots:[
  {k:'Rotational power',o:[
-  {n:'Med Ball Rotational Scoop Toss',req:['medball','wall'],t:'power',s:4,r:[3,3],ps:1,cue:'Golf posture, load the trail hip, throw into the wall as hard as you can.'},
-  {n:'Med Ball Rotational Throw (outside)',req:['medball'],t:'power',s:4,r:[3,3],ps:1,cue:'Throw for distance on grass.'},
+  {n:'Med Ball Rotational Scoop Toss',q:'med ball rotational scoop toss golf',req:['medball','wall'],t:'power',s:4,r:[3,3],ps:1,cue:'Golf posture, load the trail hip, throw into the wall as hard as you can.'},
+  {n:'Med Ball Rotational Throw (outside)',q:'med ball rotational throw golf',req:['medball'],t:'power',s:4,r:[3,3],ps:1,cue:'Throw for distance on grass.'},
   {n:'Landmine Rotation',req:['landmine','barbell'],t:'power',s:3,r:[5,5],ps:1,cue:'Light load, hips lead, fast.'},
-  {n:'Cable Speed Rotation',req:['cable'],t:'power',s:3,r:[5,5],ps:1,cue:'Light weight, hips fire first, rip it.'},
-  {n:'Band Speed Rotation',req:['bands'],t:'power',s:3,r:[6,6],ps:1},
-  {n:'Rotational Hop to Stick',req:[],t:'power',s:3,r:[4,4],ps:1,cue:'Load the trail hip, hop and turn 90°, stick it on the lead leg.'}]},
+  {n:'Cable Speed Rotation',q:'cable rotation golf speed exercise',req:['cable'],t:'power',s:3,r:[5,5],ps:1,cue:'Light weight, hips fire first, rip it.'},
+  {n:'Band Speed Rotation',q:'band rotation golf speed exercise',req:['bands'],t:'power',s:3,r:[6,6],ps:1},
+  {n:'Rotational Hop to Stick',q:'rotational hop stick landing drill',req:[],t:'power',s:3,r:[4,4],ps:1,cue:'Load the trail hip, hop and turn 90°, stick it on the lead leg.'}]},
  {k:'Push',o:[
   {n:'Barbell Bench Press',req:['barbell','bench','rack'],t:'load',s:4,r:[4,6],inc:5,rest:150},
   {n:'DB Bench Press',req:['dumbbells','bench'],t:'load',s:4,r:[6,10],inc:5,ph:1},
@@ -175,7 +177,7 @@ const W=[
   {n:'Seated Cable Row',req:['cable'],t:'load',s:3,r:[8,12],inc:10},
   {n:'One-Arm DB Row',req:['dumbbells'],t:'load',s:3,r:[8,12],inc:5,ps:1},
   {n:'Band Row',req:['bands'],t:'bw',s:3,r:[12,20],harder:'thicker band or 2-sec squeeze'},
-  {n:'Table Row (bodyweight)',req:[],t:'bw',s:3,r:[8,15],harder:'feet elevated',cue:'Under a sturdy table, pull your chest to the edge.'}]},
+  {n:'Table Row (bodyweight)',q:'table inverted row at home',req:[],t:'bw',s:3,r:[8,15],harder:'feet elevated',cue:'Under a sturdy table, pull your chest to the edge.'}]},
  {k:'Single-arm press',o:[
   {n:'Half-Kneeling Landmine Press',req:['landmine','barbell'],t:'load',s:3,r:[6,10],inc:5,ps:1},
   {n:'Half-Kneeling DB Press',req:['dumbbells'],t:'load',s:3,r:[6,10],inc:5,ps:1,cue:'Squeeze the down-knee glute, no leaning back.'},
@@ -192,9 +194,9 @@ const W=[
 ]},
 {id:'C',name:'Speed Day',sub:'Swings · jumps · mobility',slots:[
  {k:'Speed training',o:[
-  {n:'Overspeed Swings',req:['speedsticks'],t:'speed',s:3,r:[5,5],rest:60,cue:'Your speed-stick protocol: light → medium → heavy, dominant and non-dominant side. Max intent. Log top speed per set.'},
-  {n:'Max-Intent Driver Swings',req:['radar'],t:'speed',s:3,r:[5,5],rest:60,cue:'Driver, full rest between swings. Log your top speed each set.'},
-  {n:'Max-Intent Swoosh Swings',req:[],t:'power',s:3,r:[5,5],cue:'Flip a club or alignment stick and make the swoosh as loud and late as possible. Both sides.'}]},
+  {n:'Overspeed Swings',q:'SuperSpeed golf overspeed training protocol',req:['speedsticks'],t:'speed',s:3,r:[5,5],rest:60,cue:'Your speed-stick protocol: light → medium → heavy, dominant and non-dominant side. Max intent. Log top speed per set.'},
+  {n:'Max-Intent Driver Swings',q:'golf speed training max intent swings',req:['radar'],t:'speed',s:3,r:[5,5],rest:60,cue:'Driver, full rest between swings. Log your top speed each set.'},
+  {n:'Max-Intent Swoosh Swings',q:'golf swoosh drill speed flipped club',req:[],t:'power',s:3,r:[5,5],cue:'Flip a club or alignment stick and make the swoosh as loud and late as possible. Both sides.'}]},
  {k:'Jump',o:[
   {n:'Broad Jump',req:[],t:'power',s:3,r:[3,3],cue:'Max distance, stick it. Walk back, reset.'}]},
  {k:'Lateral power',o:[
@@ -207,9 +209,9 @@ const W=[
   {n:'Dead Hang',req:['pullup'],t:'time',s:3,r:[30,60]},
   {n:'Bear Crawl',req:[],t:'time',s:3,r:[30,45]}]},
  {k:'Hip mobility',o:[
-  {n:'90/90 Hip Switches',req:[],t:'time',s:2,r:[45,60],cue:'Slow switches, sit tall. Lead hip rotation is speed.'}]},
+  {n:'90/90 Hip Switches',q:'90 90 hip switches golf mobility',req:[],t:'time',s:2,r:[45,60],cue:'Slow switches, sit tall. Lead hip rotation is speed.'}]},
  {k:'T-spine mobility',o:[
-  {n:'Open Books + Thread the Needle',req:[],t:'time',s:2,r:[45,60],ps:1}]}
+  {n:'Open Books + Thread the Needle',q:'open book stretch thread the needle thoracic',req:[],t:'time',s:2,r:[45,60],ps:1}]}
 ]}
 ];
 const WK=Object.fromEntries(W.map(w=>[w.id,w]));
@@ -231,6 +233,7 @@ const avail=o=>o.req.every(r=>r.split('|').some(x=>S.equip[x]));
 function lab(o){return o.t==='speed'?'mph':o.u||(o.t==='time'?'sec':'reps')}
 function incr(o){return S.unit==='kg'?o.inc/2:o.inc}
 function rnd(x){const st=S.unit==='kg'?2.5:5;return Math.max(st,Math.round(x/st)*st)}
+function vid(o){return'https://www.youtube.com/results?search_query='+encodeURIComponent(o.q||o.n+' exercise proper form')}
 function bestCHS(){return S.chs.length?Math.max(...S.chs.map(c=>c.v)):0}
 function nextW(){if(!S.last)return'A';const i=W.findIndex(w=>w.id===S.last);return W[(i+1)%W.length].id}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
@@ -291,7 +294,7 @@ function exCard(i,e){
  const sl=WK[S.draft.wid].slots[i],o=OPT[e.opt]||sl.o[0],rc=rec(o),L=lab(o);
  let av=sl.o.filter(avail);if(!av.includes(o))av=[o,...av];
  const rr=o.r[0]===o.r[1]?o.r[0]:o.r[0]+'–'+o.r[1];
- let h=`<div class="card ex"><div class="slot">${i+1}. ${esc(sl.k)}</div><div class="exname">${esc(o.n)}</div><div class="rx">${o.s} × ${rr} ${L}${o.ph?' · per hand':''}${o.ps?' · each side':''}</div>`;
+ let h=`<div class="card ex"><div class="slot">${i+1}. ${esc(sl.k)}</div><div class="nmrow"><div class="exname">${esc(o.n)}</div><a class="how" href="${vid(o)}" target="_blank" rel="noopener">▶ How-to</a></div><div class="rx">${o.s} × ${rr} ${L}${o.ph?' · per hand':''}${o.ps?' · each side':''}</div>`;
  if(av.length>1)h+=`<select data-act="swap" data-i="${i}">${av.map(x=>`<option value="${esc(x.n)}"${x===o?' selected':''}>${x===o?'⇄ Swap: ':''}${esc(x.n)}</option>`).join('')}</select>`;
  h+=`<div class="rec ${rc.cls}">${rc.msg}</div>`;
  if(o.cue)h+=`<div class="cue">${esc(o.cue)}</div>`;
