@@ -97,7 +97,7 @@ ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}
 <button data-act="tab" data-t="settings"><span class="ic">⚙️</span>Settings</button>
 </nav>
 <script>
-const VERSION='1.2';
+const VERSION='1.3';
 const LS='speedgym.v1';
 
 /* ---------- EQUIPMENT ---------- */
@@ -106,12 +106,11 @@ const EQUIP=[
 ['trapbar','Trap bar'],['cable','Cable machine'],['legpress','Leg press'],['legcurl','Leg curl machine'],
 ['chestpress','Chest press machine'],['smith','Smith machine'],['kettlebell','Kettlebells'],['landmine','Landmine'],
 ['pullup','Pull-up bar'],['box','Plyo box / sturdy step'],['medball','Med ball'],['wall','Wall / space for med ball throws'],
-['bands','Resistance bands'],['speedsticks','Speed sticks / overspeed trainer'],['radar','Launch monitor / speed radar'],['cardio','Treadmill / bike']
+['speedsticks','Speed sticks / overspeed trainer'],['radar','Launch monitor / speed radar'],['cardio','Treadmill / bike']
 ];
 const PRESETS={
  hotel:{name:'Hotel gym',on:['dumbbells','bench','cardio'],dbmax:50},
  full:{name:'Full gym',on:EQUIP.map(e=>e[0]),dbmax:120},
- bands:{name:'Bands only',on:['bands'],dbmax:0},
  none:{name:'No equipment',on:[],dbmax:0}
 };
 
@@ -150,7 +149,6 @@ const W=[
   {n:'Cossack Squat',req:[],t:'bw',s:2,r:[6,10],ps:1,harder:'hold a weight at your chest'}]},
  {k:'Anti-rotation core',o:[
   {n:'Cable Pallof Press',req:['cable'],t:'load',s:3,r:[10,12],inc:5,ps:1,cue:'Press out and resist the twist.'},
-  {n:'Band Pallof Press',req:['bands'],t:'bw',s:3,r:[10,15],ps:1,harder:'step farther from the anchor'},
   {n:'Dead Bug',req:[],t:'bw',s:3,r:[8,12],ps:1,harder:'hold a light weight overhead'}]}
 ]},
 {id:'B',name:'Upper + Rotation',sub:'Throws · push · pull',slots:[
@@ -159,7 +157,6 @@ const W=[
   {n:'Med Ball Rotational Throw (outside)',q:'med ball rotational throw golf',req:['medball'],t:'power',s:4,r:[3,3],ps:1,cue:'Throw for distance on grass.'},
   {n:'Landmine Rotation',req:['landmine','barbell'],t:'power',s:3,r:[5,5],ps:1,cue:'Light load, hips lead, fast.'},
   {n:'Cable Speed Rotation',q:'cable rotation golf speed exercise',req:['cable'],t:'power',s:3,r:[5,5],ps:1,cue:'Light weight, hips fire first, rip it.'},
-  {n:'Band Speed Rotation',q:'band rotation golf speed exercise',req:['bands'],t:'power',s:3,r:[6,6],ps:1},
   {n:'Rotational Hop to Stick',q:'rotational hop stick landing drill',req:[],t:'power',s:3,r:[4,4],ps:1,cue:'Load the trail hip, hop and turn 90°, stick it on the lead leg.'}]},
  {k:'Push',o:[
   {n:'Barbell Bench Press',req:['barbell','bench','rack'],t:'load',s:4,r:[4,6],inc:5,rest:150},
@@ -170,13 +167,11 @@ const W=[
  {k:'Vertical pull',o:[
   {n:'Pull-Up',req:['pullup'],t:'bw',s:4,r:[5,12],harder:'add weight in a backpack'},
   {n:'Lat Pulldown',req:['cable'],t:'load',s:4,r:[8,12],inc:10},
-  {n:'Band Pulldown',req:['bands'],t:'bw',s:3,r:[12,20],harder:'thicker band'},
   {n:'Prone Y-T Raise',req:[],t:'bw',s:3,r:[10,15],harder:'hold small weights or water bottles'}]},
  {k:'Row',o:[
   {n:'Chest-Supported DB Row',req:['dumbbells','bench'],t:'load',s:3,r:[8,12],inc:5,ph:1},
   {n:'Seated Cable Row',req:['cable'],t:'load',s:3,r:[8,12],inc:10},
   {n:'One-Arm DB Row',req:['dumbbells'],t:'load',s:3,r:[8,12],inc:5,ps:1},
-  {n:'Band Row',req:['bands'],t:'bw',s:3,r:[12,20],harder:'thicker band or 2-sec squeeze'},
   {n:'Table Row (bodyweight)',q:'table inverted row at home',req:[],t:'bw',s:3,r:[8,15],harder:'feet elevated',cue:'Under a sturdy table, pull your chest to the edge.'}]},
  {k:'Single-arm press',o:[
   {n:'Half-Kneeling Landmine Press',req:['landmine','barbell'],t:'load',s:3,r:[6,10],inc:5,ps:1},
@@ -184,12 +179,10 @@ const W=[
   {n:'Pike Push-Up',req:[],t:'bw',s:3,r:[6,12],harder:'feet on a bench'}]},
  {k:'Shoulder health',o:[
   {n:'Cable External Rotation',req:['cable'],t:'load',s:2,r:[12,15],inc:5,ps:1,cue:'Elbow pinned at your side, slow. Protects the shoulder at speed.'},
-  {n:'Band External Rotation',req:['bands'],t:'bw',s:2,r:[12,20],ps:1},
   {n:'Side-Lying DB External Rotation',req:['dumbbells'],t:'load',s:2,r:[12,15],inc:5,ps:1},
   {n:'Prone W Raise',req:[],t:'bw',s:2,r:[12,15]}]},
  {k:'Rotational core',o:[
   {n:'Cable Woodchop (high to low)',req:['cable'],t:'load',s:3,r:[8,12],inc:5,ps:1},
-  {n:'Band Woodchop',req:['bands'],t:'bw',s:3,r:[10,15],ps:1},
   {n:'Side Plank',req:[],t:'time',s:3,r:[30,45],ps:1,harder:'top leg raised'}]}
 ]},
 {id:'C',name:'Speed Day',sub:'Swings · jumps · mobility',slots:[
@@ -474,6 +467,8 @@ function finish(){
  toast(sp&&sp>=bestCHS()?`Saved. New speed PR: ${sp} mph 🚀`:`Workout ${d.wid} saved 💪`);
 }
 
+if(S.draft){S.draft.ex=S.draft.ex.map((e,i)=>OPT[e.opt]?e:newEntry(pickOpt(S.draft.wid,i)))}
+if(S.equip)delete S.equip.bands;
 render();
 </script>
 </body>
