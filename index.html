@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rat Lab Gym">
+<meta name="theme-color" content="#0f1512">
+<title>Rat Lab Gym</title>
+<style>
+:root{--bg:#0f1512;--card:#18211c;--card2:#212c26;--line:#2c3a32;--text:#e9f0ec;--mute:#8fa398;--acc:#3ddc84;--accd:#1f6b43;--warn:#f5b041;--bad:#ef6b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+header h1{font-size:20px;margin:0;letter-spacing:-.01em}
+header h1 span{color:var(--acc)}
+header .sub{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{padding:12px 16px calc(150px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b100d;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:9px 0 7px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:1px}
+nav button .ic{font-size:20px;line-height:1.2}
+nav button.on{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+h2{font-size:15px;margin:0 0 8px}
+.mute{color:var(--mute);font-size:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 10px}
+.seg button{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative;font-size:12px}
+.seg b{font-size:19px}
+.seg i{position:absolute;top:-8px;right:6px;background:var(--acc);color:#04200f;font-style:normal;font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;text-transform:uppercase}
+.seg button.on{border-color:var(--acc);background:#14301f}
+.gearline{font-size:13px;color:var(--mute);margin:0 0 12px;display:flex;gap:6px;align-items:center}
+.gearline b{color:var(--text)}
+.whead{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 10px}
+.slot{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.exname{font-weight:700;font-size:18px;margin-top:2px}
+.rx{color:var(--mute);font-size:13px}
+select,.inp{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:16px;max-width:100%}
+.ex select{width:100%;margin-top:8px;font-size:15px}
+.rec{margin:10px 0 6px;padding:9px 11px;border-radius:10px;font-size:14px;background:var(--card2)}
+.rec.up{background:#123d25;color:#93f2bd;font-weight:600}
+.rec.down{background:#3d1b1b;color:#ffb8b8;font-weight:600}
+.rec.cap{background:#3a2f12;color:#ffd98a}
+.cue{font-size:13px;color:var(--mute);margin-bottom:6px}
+.set{display:flex;align-items:center;gap:6px;padding:4px 0}
+.set .n{width:18px;color:var(--mute);font-size:13px}
+.set input{width:74px;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 4px;font-size:17px;text-align:center}
+.set .x{color:var(--mute)}
+.set .u{color:var(--mute);font-size:13px;flex:1}
+.chk{width:48px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--mute);font-size:19px}
+.set.done .chk{background:var(--acc);color:#04200f;border-color:var(--acc);font-weight:800}
+.set.done input{border-color:var(--accd);color:#b9f5d2}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:20px;padding:7px 12px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.chip.on{background:var(--acc);color:#04200f;border-color:var(--acc);font-weight:700}
+.chip b{opacity:.6;padding-left:2px}
+.btn{display:block;width:100%;background:var(--acc);color:#04200f;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:800;margin:8px 0}
+.btn.ghost{background:none;color:var(--mute);border:1px solid var(--line);font-weight:500}
+.btn.sm{display:inline-block;width:auto;padding:10px 14px;font-size:14px;margin:0}
+.btn.red{background:none;border:1px solid var(--bad);color:var(--bad);font-weight:600}
+.link{background:none;border:0;color:var(--acc);font-size:14px;padding:4px}
+.link.m{color:var(--mute)}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:10px}
+.tog:last-child{border-bottom:0}
+.sw{width:50px;height:30px;border-radius:15px;background:#33423a;position:relative;border:0;flex:none}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--acc)}.sw.on::after{left:23px}
+canvas{width:100%;height:150px;display:block;margin:8px 0}
+.big{font-size:32px;font-weight:800;line-height:1.1}
+.kv{display:flex;gap:24px}
+.kv small{display:block;color:var(--mute);font-size:12px}
+.hist{font-size:14px;border-top:1px solid var(--line);padding:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.brd{padding:7px 0;font-size:15px;border-top:1px solid var(--line)}
+.brd:first-of-type{border-top:0}
+.brd.up b{color:#93f2bd}.brd.down b{color:#ffb8b8}.brd.cap b{color:#ffd98a}
+.timer{position:fixed;left:12px;right:12px;bottom:calc(68px + env(safe-area-inset-bottom));background:#173826;border:1px solid var(--acc);border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:10px;z-index:7;max-width:616px;margin:0 auto}
+.timer #tt{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;min-width:70px}
+.timer .sp{flex:1;color:var(--mute);font-size:13px}
+.hide{display:none!important}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);background:#eaf7ef;color:#0b1a12;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}
+</style>
+</head>
+<body>
+<header><h1>Rat Lab <span>Gym</span></h1><div class="sub" id="sub"></div></header>
+<main id="main"></main>
+<div class="timer hide" id="timer"><span id="tt">2:00</span><span class="sp">rest</span><button class="link" data-act="tplus">+30s</button><button class="link m" data-act="tskip">Skip</button></div>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept="application/json,.json" class="hide">
+<nav>
+<button data-act="tab" data-t="train"><span class="ic">🏋️</span>Train</button>
+<button data-act="tab" data-t="progress"><span class="ic">📈</span>Progress</button>
+<button data-act="tab" data-t="gear"><span class="ic">🧰</span>Gear</button>
+<button data-act="tab" data-t="settings"><span class="ic">⚙️</span>Settings</button>
+</nav>
+<script>
+const VERSION='1.1';
+const LS='speedgym.v1';
+
+/* ---------- EQUIPMENT ---------- */
+const EQUIP=[
+['dumbbells','Dumbbells'],['bench','Adjustable bench'],['barbell','Barbell + plates'],['rack','Squat rack'],
+['trapbar','Trap bar'],['cable','Cable machine'],['legpress','Leg press'],['legcurl','Leg curl machine'],
+['chestpress','Chest press machine'],['smith','Smith machine'],['kettlebell','Kettlebells'],['landmine','Landmine'],
+['pullup','Pull-up bar'],['box','Plyo box / sturdy step'],['medball','Med ball'],['wall','Wall / space for med ball throws'],
+['bands','Resistance bands'],['speedsticks','Speed sticks / overspeed trainer'],['radar','Launch monitor / speed radar'],['cardio','Treadmill / bike']
+];
+const PRESETS={
+ hotel:{name:'Hotel gym',on:['dumbbells','bench','cardio'],dbmax:50},
+ full:{name:'Full gym',on:EQUIP.map(e=>e[0]),dbmax:120},
+ bands:{name:'Bands only',on:['bands'],dbmax:0},
+ none:{name:'No equipment',on:[],dbmax:0}
+};
+
+/* ---------- PROGRAM ----------
+ t: load = weight × reps (auto progression) | bw = reps only | power = explosive, no progression
+    time = seconds | speed = log mph
+ req: all required; "a|b" = either */
+const W=[
+{id:'A',name:'Lower Power',sub:'Jumps · legs · hips',slots:[
+ {k:'Jump',o:[
+  {n:'Box Jump',req:['box'],t:'power',s:3,r:[3,3],cue:'Max height, land soft, step down. Full reset between reps.'},
+  {n:'Countermovement Jump',req:[],t:'power',s:3,r:[3,3],cue:'Fast dip, jump as high as you can, stick the landing.'}]},
+ {k:'Main lift',o:[
+  {n:'Trap Bar Deadlift',req:['trapbar'],t:'load',s:4,r:[4,6],inc:10,rest:150,cue:'Push the floor away. Fast up, controlled down.'},
+  {n:'Barbell Back Squat',req:['barbell','rack'],t:'load',s:4,r:[4,6],inc:5,rest:150,cue:'Brace hard, drive up fast.'},
+  {n:'Smith Machine Squat',req:['smith'],t:'load',s:4,r:[5,8],inc:10,rest:150},
+  {n:'Leg Press',req:['legpress'],t:'load',s:4,r:[6,10],inc:20,cue:'Deep as you can without your low back peeling off the pad.'},
+  {n:'DB Goblet Squat',req:['dumbbells'],t:'load',s:4,r:[8,12],inc:5,cue:'One dumbbell at your chest. 2-sec lower, explode up.'},
+  {n:'KB Goblet Squat',req:['kettlebell'],t:'load',s:4,r:[8,12],inc:10},
+  {n:'Tempo Squat (bodyweight)',req:[],t:'bw',s:3,r:[15,25],harder:'hold a backpack or pause 3 sec at the bottom',cue:'3 sec down, explode up.'}]},
+ {k:'Single leg',o:[
+  {n:'DB Bulgarian Split Squat',req:['dumbbells','bench'],t:'load',s:3,r:[6,10],inc:5,ph:1,ps:1,cue:'Rear foot on the bench. Front leg does the work.'},
+  {n:'DB Reverse Lunge',req:['dumbbells'],t:'load',s:3,r:[8,10],inc:5,ph:1,ps:1},
+  {n:'Bulgarian Split Squat (bodyweight)',req:[],t:'bw',s:3,r:[10,15],ps:1,harder:'3-sec lowering, then hold a backpack',cue:'Rear foot on a chair or bed edge.'}]},
+ {k:'Hinge',o:[
+  {n:'Barbell RDL',req:['barbell'],t:'load',s:3,r:[6,8],inc:10,cue:'Hips back, flat back, feel the hamstrings load.'},
+  {n:'DB RDL',req:['dumbbells'],t:'load',s:3,r:[8,12],inc:5,ph:1,cue:'Hips back, flat back, 2-sec lower.'},
+  {n:'KB RDL',req:['kettlebell'],t:'load',s:3,r:[8,12],inc:10},
+  {n:'Cable Pull-Through',req:['cable'],t:'load',s:3,r:[10,15],inc:10},
+  {n:'Single-Leg RDL (bodyweight)',req:[],t:'bw',s:3,r:[8,12],ps:1,harder:'hold a backpack or slow 4-sec lower'}]},
+ {k:'Hamstrings',o:[
+  {n:'Leg Curl Machine',req:['legcurl'],t:'load',s:3,r:[8,12],inc:10},
+  {n:'Towel Hamstring Curl',req:[],t:'bw',s:3,r:[8,15],harder:'do it single leg',cue:'Heels on a towel on a smooth floor, hips up, pull heels in.'}]},
+ {k:'Lateral / lead hip',o:[
+  {n:'DB Lateral Lunge',req:['dumbbells'],t:'load',s:3,r:[6,10],inc:5,ps:1,cue:'Goblet hold. Sit back into the hip.'},
+  {n:'Cossack Squat',req:[],t:'bw',s:2,r:[6,10],ps:1,harder:'hold a weight at your chest'}]},
+ {k:'Anti-rotation core',o:[
+  {n:'Cable Pallof Press',req:['cable'],t:'load',s:3,r:[10,12],inc:5,ps:1,cue:'Press out and resist the twist.'},
+  {n:'Band Pallof Press',req:['bands'],t:'bw',s:3,r:[10,15],ps:1,harder:'step farther from the anchor'},
+  {n:'Dead Bug',req:[],t:'bw',s:3,r:[8,12],ps:1,harder:'hold a light weight overhead'}]}
+]},
+{id:'B',name:'Upper + Rotation',sub:'Throws · push · pull',slots:[
+ {k:'Rotational power',o:[
+  {n:'Med Ball Rotational Scoop Toss',req:['medball','wall'],t:'power',s:4,r:[3,3],ps:1,cue:'Golf posture, load the trail hip, throw into the wall as hard as you can.'},
+  {n:'Med Ball Rotational Throw (outside)',req:['medball'],t:'power',s:4,r:[3,3],ps:1,cue:'Throw for distance on grass.'},
+  {n:'Landmine Rotation',req:['landmine','barbell'],t:'power',s:3,r:[5,5],ps:1,cue:'Light load, hips lead, fast.'},
+  {n:'Cable Speed Rotation',req:['cable'],t:'power',s:3,r:[5,5],ps:1,cue:'Light weight, hips fire first, rip it.'},
+  {n:'Band Speed Rotation',req:['bands'],t:'power',s:3,r:[6,6],ps:1},
+  {n:'Rotational Hop to Stick',req:[],t:'power',s:3,r:[4,4],ps:1,cue:'Load the trail hip, hop and turn 90°, stick it on the lead leg.'}]},
+ {k:'Push',o:[
+  {n:'Barbell Bench Press',req:['barbell','bench','rack'],t:'load',s:4,r:[4,6],inc:5,rest:150},
+  {n:'DB Bench Press',req:['dumbbells','bench'],t:'load',s:4,r:[6,10],inc:5,ph:1},
+  {n:'Chest Press Machine',req:['chestpress'],t:'load',s:4,r:[8,12],inc:10},
+  {n:'DB Floor Press',req:['dumbbells'],t:'load',s:4,r:[8,12],inc:5,ph:1},
+  {n:'Push-Up',req:[],t:'bw',s:4,r:[10,25],harder:'feet up on a bench or a 2-sec pause at the bottom'}]},
+ {k:'Vertical pull',o:[
+  {n:'Pull-Up',req:['pullup'],t:'bw',s:4,r:[5,12],harder:'add weight in a backpack'},
+  {n:'Lat Pulldown',req:['cable'],t:'load',s:4,r:[8,12],inc:10},
+  {n:'Band Pulldown',req:['bands'],t:'bw',s:3,r:[12,20],harder:'thicker band'},
+  {n:'Prone Y-T Raise',req:[],t:'bw',s:3,r:[10,15],harder:'hold small weights or water bottles'}]},
+ {k:'Row',o:[
+  {n:'Chest-Supported DB Row',req:['dumbbells','bench'],t:'load',s:3,r:[8,12],inc:5,ph:1},
+  {n:'Seated Cable Row',req:['cable'],t:'load',s:3,r:[8,12],inc:10},
+  {n:'One-Arm DB Row',req:['dumbbells'],t:'load',s:3,r:[8,12],inc:5,ps:1},
+  {n:'Band Row',req:['bands'],t:'bw',s:3,r:[12,20],harder:'thicker band or 2-sec squeeze'},
+  {n:'Table Row (bodyweight)',req:[],t:'bw',s:3,r:[8,15],harder:'feet elevated',cue:'Under a sturdy table, pull your chest to the edge.'}]},
+ {k:'Single-arm press',o:[
+  {n:'Half-Kneeling Landmine Press',req:['landmine','barbell'],t:'load',s:3,r:[6,10],inc:5,ps:1},
+  {n:'Half-Kneeling DB Press',req:['dumbbells'],t:'load',s:3,r:[6,10],inc:5,ps:1,cue:'Squeeze the down-knee glute, no leaning back.'},
+  {n:'Pike Push-Up',req:[],t:'bw',s:3,r:[6,12],harder:'feet on a bench'}]},
+ {k:'Shoulder health',o:[
+  {n:'Cable External Rotation',req:['cable'],t:'load',s:2,r:[12,15],inc:5,ps:1,cue:'Elbow pinned at your side, slow. Protects the shoulder at speed.'},
+  {n:'Band External Rotation',req:['bands'],t:'bw',s:2,r:[12,20],ps:1},
+  {n:'Side-Lying DB External Rotation',req:['dumbbells'],t:'load',s:2,r:[12,15],inc:5,ps:1},
+  {n:'Prone W Raise',req:[],t:'bw',s:2,r:[12,15]}]},
+ {k:'Rotational core',o:[
+  {n:'Cable Woodchop (high to low)',req:['cable'],t:'load',s:3,r:[8,12],inc:5,ps:1},
+  {n:'Band Woodchop',req:['bands'],t:'bw',s:3,r:[10,15],ps:1},
+  {n:'Side Plank',req:[],t:'time',s:3,r:[30,45],ps:1,harder:'top leg raised'}]}
+]},
+{id:'C',name:'Speed Day',sub:'Swings · jumps · mobility',slots:[
+ {k:'Speed training',o:[
+  {n:'Overspeed Swings',req:['speedsticks'],t:'speed',s:3,r:[5,5],rest:60,cue:'Your speed-stick protocol: light → medium → heavy, dominant and non-dominant side. Max intent. Log top speed per set.'},
+  {n:'Max-Intent Driver Swings',req:['radar'],t:'speed',s:3,r:[5,5],rest:60,cue:'Driver, full rest between swings. Log your top speed each set.'},
+  {n:'Max-Intent Swoosh Swings',req:[],t:'power',s:3,r:[5,5],cue:'Flip a club or alignment stick and make the swoosh as loud and late as possible. Both sides.'}]},
+ {k:'Jump',o:[
+  {n:'Broad Jump',req:[],t:'power',s:3,r:[3,3],cue:'Max distance, stick it. Walk back, reset.'}]},
+ {k:'Lateral power',o:[
+  {n:'Lateral Bound to Stick',req:[],t:'power',s:3,r:[4,4],ps:1,cue:'Push off the trail leg, stick the landing for 2 sec.'}]},
+ {k:'Upper power',o:[
+  {n:'Med Ball Overhead Slam',req:['medball'],t:'power',s:3,r:[5,5]},
+  {n:'Plyo Push-Up',req:[],t:'power',s:3,r:[5,5],cue:'Hands leave the floor every rep.'}]},
+ {k:'Grip / carry',o:[
+  {n:'Farmer Carry',req:['dumbbells|kettlebell'],t:'load',s:3,r:[30,45],u:'sec',inc:5,ph:1,cue:'Heaviest you can hold while standing tall.'},
+  {n:'Dead Hang',req:['pullup'],t:'time',s:3,r:[30,60]},
+  {n:'Bear Crawl',req:[],t:'time',s:3,r:[30,45]}]},
+ {k:'Hip mobility',o:[
+  {n:'90/90 Hip Switches',req:[],t:'time',s:2,r:[45,60],cue:'Slow switches, sit tall. Lead hip rotation is speed.'}]},
+ {k:'T-spine mobility',o:[
+  {n:'Open Books + Thread the Needle',req:[],t:'time',s:2,r:[45,60],ps:1}]}
+]}
+];
+const WK=Object.fromEntries(W.map(w=>[w.id,w]));
+const OPT={};W.forEach(w=>w.slots.forEach(s=>s.o.forEach(o=>OPT[o.n]=o)));
+const REST={load:120,power:75,bw:60,time:30,speed:60};
+
+/* ---------- STATE ---------- */
+function def(){const eq={};EQUIP.forEach(e=>eq[e[0]]=true);return{unit:'lb',equip:eq,dbmax:120,setup:'Full gym',setups:{},hist:{},sessions:[],chs:[],bw:[],pref:{},draft:null,last:null,rest:true,tab:'train',liftSel:''}}
+function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s)return Object.assign(def(),s)}catch(e){}return def()}
+let S=load();
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+
+/* ---------- HELPERS ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmtD(s){const p=s.split('-');return (+p[1])+'/'+(+p[2])}
+const avail=o=>o.req.every(r=>r.split('|').some(x=>S.equip[x]));
+function lab(o){return o.t==='speed'?'mph':o.u||(o.t==='time'?'sec':'reps')}
+function incr(o){return S.unit==='kg'?o.inc/2:o.inc}
+function rnd(x){const st=S.unit==='kg'?2.5:5;return Math.max(st,Math.round(x/st)*st)}
+function bestCHS(){return S.chs.length?Math.max(...S.chs.map(c=>c.v)):0}
+function nextW(){if(!S.last)return'A';const i=W.findIndex(w=>w.id===S.last);return W[(i+1)%W.length].id}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ---------- PROGRESSION ENGINE ---------- */
+function rec(o){
+ const h=S.hist[o.n]||[],last=h[h.length-1],lo=o.r[0],hi=o.r[1],U=S.unit,L=lab(o);
+ if(o.t==='speed'){const b=bestCHS();return{cls:'info',msg:b?`Speed PR: ${b} mph. Full rest, max intent every swing.`:'Max intent every swing. Log the top speed of each set.'}}
+ if(o.t==='power')return{cls:'info',msg:'Power work: every rep explosive. If reps start slowing down, end the set.',tr:hi};
+ if(!last)return o.t==='load'
+  ?{cls:'info',msg:`First time: pick a weight you could do for about ${hi+2} ${L}. The app adjusts from here.`,tr:hi}
+  :{cls:'info',msg:`Aim for ${lo}–${hi} ${L}.`,tr:lo};
+ const reps=last.sets.map(s=>s.r),allTop=reps.length>=o.s&&reps.every(r=>r>=hi),low=reps.some(r=>r<lo);
+ if(o.t!=='load'){
+  if(allTop)return{cls:'up',msg:`⬆ Top of the range on every set. Make it harder: ${o.harder||'slow the tempo or add load'}.`,tr:hi};
+  return{cls:'hold',msg:`Beat last time (${reps.join(', ')} ${L}). Top of the range on all sets = level up.`,tr:Math.min(hi,Math.max(...reps)+1)};
+ }
+ const w=last.sets[0].w,inc=incr(o),db=o.req.some(r=>r.includes('dumbbells'))&&S.equip.dumbbells&&S.dbmax>0;
+ if(allTop){
+  let nw=w+(last.eff==='easy'?inc*2:inc);
+  if(db&&nw>S.dbmax){
+   if(w>=S.dbmax)return{cls:'cap',msg:`🔒 Maxed the rack at ${w} ${U}. Stay here: 3-sec lowering + 1-sec pause, chase ${hi+3} ${L}.`,w,tr:hi+3};
+   nw=S.dbmax;
+  }
+  return{cls:'up',msg:`⬆ MOVE UP to ${nw} ${U}${last.eff==='easy'?' (double jump, last time felt easy)':''}. Start at ${lo} ${L} per set.`,w:nw,tr:lo};
+ }
+ if(low){
+  const p=h[h.length-2];
+  if(p&&p.sets[0].w===w&&p.sets.some(s=>s.r<lo)){const nw=rnd(w*.9);return{cls:'down',msg:`⬇ Missed reps two sessions in a row. Drop to ${nw} ${U} and build back up.`,w:nw,tr:hi}}
+  return{cls:'hold',msg:`Hold ${w} ${U}. Missed the bottom of the range last time, own it today.`,w,tr:lo};
+ }
+ return{cls:'hold',msg:`Hold ${w} ${U}. Beat last time (${reps.join(', ')}). Every set at ${hi} = move up.`,w,tr:Math.min(hi,Math.min(...reps)+1)};
+}
+
+/* ---------- DRAFT ---------- */
+function pickOpt(wid,i){const sl=WK[wid].slots[i],av=sl.o.filter(avail),p=S.pref[wid+i];return av.find(o=>o.n===p)||av[0]||sl.o[sl.o.length-1]}
+function newEntry(o){const rc=rec(o);return{opt:o.n,eff:'',sets:Array.from({length:o.s},()=>({w:rc.w!=null?rc.w:'',r:'',done:false}))}}
+function startDraft(wid){S.draft={wid,ex:WK[wid].slots.map((s,i)=>newEntry(pickOpt(wid,i)))}}
+function refreshDraft(){if(!S.draft)return;S.draft.ex=S.draft.ex.map((e,i)=>e.sets.some(s=>s.done)?e:newEntry(pickOpt(S.draft.wid,i)))}
+
+/* ---------- RENDER: TRAIN ---------- */
+function rTrain(){
+ const nx=nextW();
+ let h=`<div class="seg">${W.map(w=>`<button data-act="pick" data-w="${w.id}" class="${S.draft&&S.draft.wid===w.id?'on':''}"><b>${w.id}</b><span>${w.name}</span>${w.id===nx?'<i>next</i>':''}</button>`).join('')}</div>`;
+ h+=`<div class="gearline">Gear: <b>${esc(S.setup)}</b><button class="link" data-act="tab" data-t="gear">change</button></div>`;
+ if(!S.draft){
+  h+=`<div class="card"><h2>Built for high clubhead speed</h2><div class="mute">You already swing fast. This keeps the speed and builds the strength and durability behind it. Rotate <b>A → B → C</b>, 2–3 days a week with a day between. Do Speed Day fresh, not after a round. Exercises swap automatically to match whatever gear you toggle on.</div></div>`;
+  h+=W.map(w=>`<div class="card"><div class="slot">Workout ${w.id}${w.id===nx?' · next up':''}</div><div class="exname">${w.name}</div><div class="rx">${w.sub} · ${w.slots.length} exercises</div><button class="btn${w.id===nx?'':' ghost'}" data-act="pick" data-w="${w.id}">Start Workout ${w.id}</button></div>`).join('');
+  return h;
+ }
+ const w=WK[S.draft.wid],done=S.draft.ex.filter(e=>e.sets.some(s=>s.done)).length;
+ h+=`<div class="whead"><b>Workout ${w.id} · ${w.name}</b><span class="mute">${done}/${w.slots.length}</span></div>`;
+ S.draft.ex.forEach((e,i)=>h+=exCard(i,e));
+ h+=`<button class="btn" data-act="finish">Finish & Save</button><button class="btn ghost" data-act="discard">Discard workout</button>`;
+ return h;
+}
+function exCard(i,e){
+ const sl=WK[S.draft.wid].slots[i],o=OPT[e.opt]||sl.o[0],rc=rec(o),L=lab(o);
+ let av=sl.o.filter(avail);if(!av.includes(o))av=[o,...av];
+ const rr=o.r[0]===o.r[1]?o.r[0]:o.r[0]+'–'+o.r[1];
+ let h=`<div class="card ex"><div class="slot">${i+1}. ${esc(sl.k)}</div><div class="exname">${esc(o.n)}</div><div class="rx">${o.s} × ${rr} ${L}${o.ph?' · per hand':''}${o.ps?' · each side':''}</div>`;
+ if(av.length>1)h+=`<select data-act="swap" data-i="${i}">${av.map(x=>`<option value="${esc(x.n)}"${x===o?' selected':''}>${x===o?'⇄ Swap: ':''}${esc(x.n)}</option>`).join('')}</select>`;
+ h+=`<div class="rec ${rc.cls}">${rc.msg}</div>`;
+ if(o.cue)h+=`<div class="cue">${esc(o.cue)}</div>`;
+ e.sets.forEach((s,j)=>{
+  h+=`<div class="set${s.done?' done':''}"><span class="n">${j+1}</span>`
+   +(o.t==='load'?`<input data-act="in" data-i="${i}" data-j="${j}" data-f="w" type="number" inputmode="decimal" step="any" value="${s.w}" placeholder="${S.unit}"><span class="x">×</span>`:'')
+   +`<input data-act="in" data-i="${i}" data-j="${j}" data-f="r" type="number" inputmode="decimal" step="any" value="${s.r}" placeholder="${rc.tr!=null?rc.tr:''}"><span class="u">${L}</span><button class="chk" data-act="done" data-i="${i}" data-j="${j}">✓</button></div>`;
+ });
+ h+=`<div class="row" style="margin-top:8px">`;
+ if(o.t==='load'||o.t==='bw')h+=['easy','solid','grind'].map(x=>`<button class="chip${e.eff===x?' on':''}" data-act="eff" data-i="${i}" data-v="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('');
+ h+=`<span style="flex:1"></span><button class="link" data-act="addset" data-i="${i}">+ set</button>${e.sets.length>1?`<button class="link m" data-act="rmset" data-i="${i}">− set</button>`:''}</div></div>`;
+ return h;
+}
+
+/* ---------- RENDER: PROGRESS ---------- */
+function liftVal(o,ss){
+ if(o&&o.t==='load')return Math.round(Math.max(...ss.map(s=>s.w*(1+s.r/30))));
+ return Math.max(...ss.map(s=>s.r));
+}
+function rProgress(){
+ const up=[],down=[],cap=[];
+ Object.keys(S.hist).forEach(n=>{const o=OPT[n];if(!o||!S.hist[n].length||!(o.t==='load'||o.t==='bw'))return;const r=rec(o);
+  if(r.cls==='up')up.push([o,r]);else if(r.cls==='down')down.push([o,r]);else if(r.cls==='cap')cap.push([o,r])});
+ let h=`<div class="card"><h2>Move-up board</h2>`;
+ if(!up.length&&!down.length&&!cap.length)h+=`<div class="mute">Nothing ready yet. Hit the top of the rep range on every set and the lift shows up here.</div>`;
+ up.forEach(([o,r])=>h+=`<div class="brd up">⬆ <b>${esc(o.n)}</b> → ${o.t==='load'?r.w+' '+S.unit:'harder version'}</div>`);
+ down.forEach(([o,r])=>h+=`<div class="brd down">⬇ <b>${esc(o.n)}</b> → ${r.w} ${S.unit}</div>`);
+ cap.forEach(([o])=>h+=`<div class="brd cap">🔒 <b>${esc(o.n)}</b> → rack maxed, slow it down</div>`);
+ h+=`</div>`;
+ const b=bestCHS(),lc=S.chs[S.chs.length-1];
+ h+=`<div class="card"><h2>Clubhead speed</h2><div class="kv"><div><small>Best</small><span class="big">${b||'–'}</span> mph</div><div><small>Latest</small><span class="big">${lc?lc.v:'–'}</span> mph</div></div><canvas id="cChs"></canvas><div class="row"><input id="iChs" class="inp" type="number" inputmode="decimal" step="any" placeholder="mph" style="width:110px"><button class="btn sm" data-act="addchs">Log speed</button>${S.chs.length?'<button class="link m" data-act="undochs">remove last</button>':''}</div></div>`;
+ const lb=S.bw[S.bw.length-1];
+ h+=`<div class="card"><h2>Body weight</h2><div class="kv"><div><small>Latest</small><span class="big">${lb?lb.v:'–'}</span> ${S.unit}</div>${S.bw.length>1?`<div><small>Change</small><span class="big">${(lb.v-S.bw[0].v>0?'+':'')+Math.round((lb.v-S.bw[0].v)*10)/10}</span></div>`:''}</div><canvas id="cBw"></canvas><div class="row"><input id="iBw" class="inp" type="number" inputmode="decimal" step="any" placeholder="${S.unit}" style="width:110px"><button class="btn sm" data-act="addbw">Log weight</button>${S.bw.length?'<button class="link m" data-act="undobw">remove last</button>':''}</div></div>`;
+ const names=Object.keys(S.hist).filter(n=>S.hist[n].length).sort();
+ h+=`<div class="card"><h2>Lift history</h2>`;
+ if(!names.length)h+=`<div class="mute">Finish a workout and your lifts show up here.</div>`;
+ else{
+  if(!names.includes(S.liftSel))S.liftSel=names[0];
+  const o=OPT[S.liftSel],hh=S.hist[S.liftSel];
+  h+=`<select data-act="liftsel" style="width:100%">${names.map(n=>`<option${n===S.liftSel?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
+  h+=`<div class="mute" style="margin-top:8px">${o&&o.t==='load'?'Estimated 1-rep max':'Best set'} per session</div><canvas id="cLift"></canvas>`;
+  hh.map((x,k)=>[x,k]).reverse().slice(0,10).forEach(([x,k])=>{
+   const txt=x.sets.map(s=>o&&o.t==='load'?`${s.w}×${s.r}`:s.r).join(', ');
+   h+=`<div class="hist"><span><b>${fmtD(x.d)}</b> &nbsp;${txt}${o?' '+(o.t==='load'?'':lab(o)):''}${x.eff?` · <span class="mute">${x.eff}</span>`:''}</span><button class="link m" data-act="delh" data-k="${k}">✕</button></div>`;
+  });
+ }
+ h+=`</div><div class="mute" style="text-align:center">${S.sessions.length} workouts logged</div>`;
+ return h;
+}
+function drawCharts(){
+ chart('cChs',S.chs.map(c=>({d:c.d,v:c.v})));
+ chart('cBw',S.bw.map(c=>({d:c.d,v:c.v})));
+ if(S.liftSel&&S.hist[S.liftSel]){const o=OPT[S.liftSel];chart('cLift',S.hist[S.liftSel].map(x=>({d:x.d,v:liftVal(o,x.sets)})))}
+}
+function chart(id,pts){
+ const c=document.getElementById(id);if(!c)return;
+ const dpr=window.devicePixelRatio||1,Wd=c.clientWidth,H=c.clientHeight;c.width=Wd*dpr;c.height=H*dpr;
+ const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,Wd,H);x.font='12px -apple-system,sans-serif';
+ if(!pts.length){x.fillStyle='#8fa398';x.fillText('No data yet',8,H/2);return}
+ const vs=pts.map(p=>p.v);let mn=Math.min(...vs),mx=Math.max(...vs);if(mn===mx){mn-=1;mx+=1}
+ const pad=(mx-mn)*.15;mn-=pad;mx+=pad;
+ const L=36,R=10,T=8,B=18,px=i=>L+(pts.length===1?(Wd-L-R)/2:i*(Wd-L-R)/(pts.length-1)),py=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));
+ x.strokeStyle='#2c3a32';x.lineWidth=1;[0,.5,1].forEach(f=>{const y=T+(H-T-B)*f;x.beginPath();x.moveTo(L,y);x.lineTo(Wd-R,y);x.stroke()});
+ x.fillStyle='#8fa398';x.fillText(Math.round(mx),2,T+10);x.fillText(Math.round(mn),2,H-B);
+ x.fillText(fmtD(pts[0].d),L,H-3);if(pts.length>1){const t=fmtD(pts[pts.length-1].d);x.fillText(t,Wd-R-x.measureText(t).width,H-3)}
+ x.strokeStyle='#3ddc84';x.lineWidth=2.5;x.lineJoin='round';x.beginPath();pts.forEach((p,i)=>i?x.lineTo(px(i),py(p.v)):x.moveTo(px(i),py(p.v)));x.stroke();
+ x.fillStyle='#3ddc84';pts.forEach((p,i)=>{x.beginPath();x.arc(px(i),py(p.v),3,0,7);x.fill()});
+}
+
+/* ---------- RENDER: GEAR ---------- */
+function rGear(){
+ let h=`<div class="card"><h2>Where are you training?</h2><div class="row">${Object.entries(PRESETS).map(([k,p])=>`<button class="chip${S.setup===p.name?' on':''}" data-act="preset" data-k="${k}">${p.name}</button>`).join('')}</div>`;
+ const mine=Object.keys(S.setups);
+ if(mine.length)h+=`<div class="mute" style="margin:12px 0 6px">My setups</div><div class="row">${mine.map(n=>`<span class="chip${S.setup===n?' on':''}"><span data-act="mysetup" data-n="${esc(n)}">${esc(n)}</span><b data-act="delsetup" data-n="${esc(n)}">✕</b></span>`).join('')}</div>`;
+ h+=`<button class="btn ghost" data-act="savesetup" style="margin-top:12px">Save current gear as a setup…</button></div>`;
+ if(S.equip.dumbbells)h+=`<div class="card"><h2>Heaviest dumbbell here</h2><div class="row"><input class="inp" data-act="dbmax" type="number" inputmode="decimal" value="${S.dbmax||''}" style="width:110px"> <span class="mute">${S.unit} per hand. When you outgrow it, the app switches you to tempo and reps instead of more weight.</span></div></div>`;
+ h+=`<div class="card"><h2>Equipment</h2>${EQUIP.map(([k,n])=>`<div class="tog"><span>${n}</span><button class="sw${S.equip[k]?' on':''}" data-act="eq" data-k="${k}" aria-label="${n}"></button></div>`).join('')}</div>`;
+ return h;
+}
+
+/* ---------- RENDER: SETTINGS ---------- */
+function rSettings(){
+ return `<div class="card"><h2>Units</h2><div class="row">${['lb','kg'].map(u=>`<button class="chip${S.unit===u?' on':''}" data-act="unit" data-v="${u}">${u}</button>`).join('')}</div><div class="mute" style="margin-top:8px">Changes labels and jump sizes. Logged numbers aren't converted.</div></div>
+ <div class="card"><div class="tog"><span>Rest timer after each set</span><button class="sw${S.rest?' on':''}" data-act="resttog"></button></div></div>
+ <div class="card"><h2>How move-ups work</h2><ul class="mute">
+ <li>Every lift has a rep range (like 8–12).</li>
+ <li>Hit the <b>top</b> of the range on <b>every</b> set → move up next time (5 lb, 10 lb for big lower-body lifts). Tap <b>Easy</b> and it doubles the jump.</li>
+ <li>In the range but not all at the top → same weight, beat your reps.</li>
+ <li>Miss the bottom of the range two sessions in a row → drop about 10% and rebuild.</li>
+ <li>Hotel dumbbells maxed out → slow tempo and higher reps instead.</li>
+ <li>Bodyweight moves level up to a harder version.</li></ul></div>
+ <div class="card"><h2>Backup</h2><button class="btn" data-act="backup">Save backup file</button><button class="btn ghost" data-act="restore">Restore from backup</button><button class="btn red" data-act="reset">Erase everything</button></div>
+ <div class="mute" style="text-align:center;margin:18px 0">Rat Lab Gym · Version ${VERSION}</div>`;
+}
+
+/* ---------- MAIN RENDER ---------- */
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+ $('#sub').textContent=S.tab==='train'&&S.draft?`Workout ${S.draft.wid}`:{train:'Train',progress:'Progress',gear:S.setup,settings:'v'+VERSION}[S.tab];
+ $('#main').innerHTML={train:rTrain,progress:rProgress,gear:rGear,settings:rSettings}[S.tab]();
+ if(S.tab==='progress')requestAnimationFrame(drawCharts);
+}
+
+/* ---------- TIMER ---------- */
+let tEnd=0,tInt=null;
+function startTimer(sec){tEnd=Date.now()+sec*1000;$('#timer').classList.remove('hide');clearInterval(tInt);tick();tInt=setInterval(tick,250)}
+function tick(){
+ const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));
+ $('#tt').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ if(left<=0){clearInterval(tInt);$('#tt').textContent='Go!';if(navigator.vibrate)navigator.vibrate([200,100,200]);const e=tEnd;setTimeout(()=>{if(tEnd===e)$('#timer').classList.add('hide')},4000)}
+}
+
+/* ---------- EVENTS ---------- */
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-act]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;
+ const a=b.dataset.act,i=+b.dataset.i,j=+b.dataset.j;
+ switch(a){
+ case'tab':S.tab=b.dataset.t;save();render();scrollTo(0,0);break;
+ case'pick':{const w=b.dataset.w;if(S.draft&&S.draft.wid===w)break;
+  if(S.draft&&S.draft.ex.some(e=>e.sets.some(s=>s.done))&&!confirm('Switch workouts? Sets you checked in this one will be lost.'))break;
+  startDraft(w);save();render();scrollTo(0,0);break}
+ case'done':{const e=S.draft.ex[i],s=e.sets[j],o=OPT[e.opt],rc=rec(o);s.done=!s.done;
+  if(s.done){if(s.r===''&&rc.tr!=null)s.r=rc.tr;if(o.t==='load'&&s.w===''&&rc.w!=null)s.w=rc.w;
+   const n=e.sets[j+1];if(n&&o.t==='load'&&n.w==='')n.w=s.w;
+   if(S.rest)startTimer(o.rest||REST[o.t]);}
+  save();render();break}
+ case'eff':{const e=S.draft.ex[i];e.eff=e.eff===b.dataset.v?'':b.dataset.v;save();render();break}
+ case'addset':{const e=S.draft.ex[i],l=e.sets[e.sets.length-1];e.sets.push({w:l?l.w:'',r:'',done:false});save();render();break}
+ case'rmset':{S.draft.ex[i].sets.pop();save();render();break}
+ case'finish':finish();break;
+ case'discard':if(confirm('Discard this workout?')){S.draft=null;save();render();scrollTo(0,0)}break;
+ case'tplus':tEnd+=30000;$('#timer').classList.remove('hide');clearInterval(tInt);tInt=setInterval(tick,250);tick();break;
+ case'tskip':clearInterval(tInt);tEnd=0;$('#timer').classList.add('hide');break;
+ case'addchs':{const v=parseFloat($('#iChs').value);if(v>0){S.chs.push({d:today(),v,src:'manual'});save();render();toast(v>=bestCHS()&&S.chs.length>1?'New speed PR! 🚀':'Speed logged')}break}
+ case'undochs':S.chs.pop();save();render();break;
+ case'addbw':{const v=parseFloat($('#iBw').value);if(v>0){S.bw.push({d:today(),v});save();render();toast('Weight logged')}break}
+ case'undobw':S.bw.pop();save();render();break;
+ case'delh':if(confirm('Delete this session for '+S.liftSel+'?')){S.hist[S.liftSel].splice(+b.dataset.k,1);save();render()}break;
+ case'preset':{const p=PRESETS[b.dataset.k];EQUIP.forEach(e=>S.equip[e[0]]=p.on.includes(e[0]));S.dbmax=S.unit==='kg'?rnd(p.dbmax/2.2):p.dbmax;S.setup=p.name;refreshDraft();save();render();toast(p.name+' loaded');break}
+ case'mysetup':{const p=S.setups[b.dataset.n];if(!p)break;S.equip=Object.assign({},p.equip);S.dbmax=p.dbmax;S.setup=b.dataset.n;refreshDraft();save();render();toast(b.dataset.n+' loaded');break}
+ case'delsetup':if(confirm('Delete setup "'+b.dataset.n+'"?')){delete S.setups[b.dataset.n];save();render()}break;
+ case'savesetup':{const n=(prompt('Name this setup (e.g. Home, Marriott, Club gym):')||'').trim();if(n){S.setups[n]={equip:Object.assign({},S.equip),dbmax:S.dbmax};S.setup=n;save();render();toast('Saved')}break}
+ case'eq':S.equip[b.dataset.k]=!S.equip[b.dataset.k];S.setup='Custom';refreshDraft();save();render();break;
+ case'unit':S.unit=b.dataset.v;save();render();break;
+ case'resttog':S.rest=!S.rest;save();render();break;
+ case'backup':{const bl=new Blob([JSON.stringify(S)],{type:'application/json'}),u=document.createElement('a');u.href=URL.createObjectURL(bl);u.download='rat-lab-gym-backup-'+today()+'.json';document.body.appendChild(u);u.click();u.remove();toast('Backup saved');break}
+ case'restore':$('#fileIn').click();break;
+ case'reset':if(confirm('Erase ALL workouts, speeds, weights and setups? This cannot be undone.')){S=def();save();render();toast('Erased')}break;
+ }
+});
+document.addEventListener('input',ev=>{
+ const t=ev.target;
+ if(t.dataset.act==='in'){const s=S.draft.ex[+t.dataset.i].sets[+t.dataset.j];s[t.dataset.f]=t.value===''?'':+t.value;save()}
+ if(t.dataset.act==='dbmax'){S.dbmax=+t.value||0;save()}
+});
+document.addEventListener('change',ev=>{
+ const t=ev.target;
+ if(t.dataset.act==='swap'){const i=+t.dataset.i;S.pref[S.draft.wid+i]=t.value;S.draft.ex[i]=newEntry(OPT[t.value]);save();render()}
+ if(t.dataset.act==='liftsel'){S.liftSel=t.value;save();render()}
+ if(t.dataset.act==='dbmax')render();
+});
+$('#fileIn').addEventListener('change',ev=>{
+ const f=ev.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!o.hist)throw 0;S=Object.assign(def(),o);save();render();toast('Backup restored')}catch(e){toast("That file isn't a Rat Lab Gym backup")}ev.target.value=''};
+ r.readAsText(f);
+});
+
+function finish(){
+ const d=S.draft,dt=today();let n=0,sp=0;
+ d.ex.forEach(e=>{
+  const o=OPT[e.opt],sets=e.sets.filter(s=>s.done).map(s=>({w:+s.w||0,r:+s.r||0}));if(!sets.length)return;
+  (S.hist[e.opt]=S.hist[e.opt]||[]).push({d:dt,sets,eff:e.eff});n++;
+  if(o&&o.t==='speed'){const m=Math.max(...sets.map(s=>s.r));if(m>0){S.chs.push({d:dt,v:m,src:o.n});sp=m}}
+ });
+ if(!n){toast('Check off at least one set first');return}
+ S.sessions.push({d:dt,w:d.wid,n});S.last=d.wid;S.draft=null;S.tab='progress';save();render();scrollTo(0,0);
+ toast(sp&&sp>=bestCHS()?`Saved. New speed PR: ${sp} mph 🚀`:`Workout ${d.wid} saved 💪`);
+}
+
+render();
+</script>
+</body>
+</html>
