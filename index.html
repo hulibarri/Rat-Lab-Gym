@@ -115,7 +115,7 @@ ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}
 <button data-act="tab" data-t="settings"><span class="ic">⚙️</span>Settings</button>
 </nav>
 <script>
-const VERSION='1.6';
+const VERSION='1.7';
 const LS='speedgym.v1';
 
 /* ---------- EQUIPMENT ---------- */
@@ -124,7 +124,7 @@ const EQUIP=[
 ['trapbar','Trap bar'],['cable','Cable machine'],['legpress','Leg press'],['legcurl','Leg curl machine'],
 ['chestpress','Chest press machine'],['smith','Smith machine'],['kettlebell','Kettlebells'],['landmine','Landmine'],
 ['pullup','Pull-up bar'],['box','Plyo box / sturdy step'],['medball','Med ball'],['wall','Wall / space for med ball throws'],
-['speedsticks','Speed sticks / overspeed trainer'],['radar','Launch monitor / speed radar'],['cardio','Treadmill / bike']
+['cardio','Treadmill / bike']
 ];
 const PRESETS={
  hotel:{name:'Hotel gym',on:['dumbbells','bench','cardio'],dbmax:50},
@@ -203,11 +203,7 @@ const W=[
   {n:'Cable Woodchop (high to low)',req:['cable'],t:'load',s:3,r:[8,12],inc:5,ps:1},
   {n:'Side Plank',req:[],t:'time',s:3,r:[30,45],ps:1,harder:'top leg raised'}]}
 ]},
-{id:'C',name:'Speed Day',sub:'Swings · jumps · mobility',slots:[
- {k:'Speed training',o:[
-  {n:'Overspeed Swings',q:'SuperSpeed golf overspeed training protocol',req:['speedsticks'],t:'speed',s:3,r:[5,5],rest:60,cue:'Your speed-stick protocol: light → medium → heavy, dominant and non-dominant side. Max intent. Log top speed per set.'},
-  {n:'Max-Intent Driver Swings',q:'golf speed training max intent swings',req:['radar'],t:'speed',s:3,r:[5,5],rest:60,cue:'Driver, full rest between swings. Log your top speed each set.'},
-  {n:'Max-Intent Swoosh Swings',q:'golf swoosh drill speed flipped club',req:[],t:'power',s:3,r:[5,5],cue:'Flip a club or alignment stick and make the swoosh as loud and late as possible. Both sides.'}]},
+{id:'C',name:'Power Day',sub:'Jumps · throws · mobility (no club swings)',slots:[
  {k:'Jump',o:[
   {n:'Broad Jump',req:[],t:'power',s:3,r:[3,3],cue:'Max distance, stick it. Walk back, reset.'}]},
  {k:'Lateral power',o:[
@@ -560,6 +556,7 @@ function finish(){
  save();render();scrollTo(0,0);
 }
 
+if(S.draft&&S.draft.ex.length!==WK[S.draft.wid].slots.length)startDraft(S.draft.wid);
 if(S.draft){S.draft.ex=S.draft.ex.map((e,i)=>OPT[e.opt]?e:newEntry(pickOpt(S.draft.wid,i)))}
 if(S.equip)delete S.equip.bands;
 render();
