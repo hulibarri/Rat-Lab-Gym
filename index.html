@@ -115,7 +115,7 @@ ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}
 <button data-act="tab" data-t="settings"><span class="ic">⚙️</span>Settings</button>
 </nav>
 <script>
-const VERSION='1.4';
+const VERSION='1.5';
 const LS='speedgym.v1';
 
 /* ---------- EQUIPMENT ---------- */
@@ -233,7 +233,7 @@ const REST={load:120,power:75,bw:60,time:30,speed:60};
 function def(){const eq={};EQUIP.forEach(e=>eq[e[0]]=true);return{unit:'lb',equip:eq,dbmax:120,setup:'Full gym',setups:{},hist:{},sessions:[],chs:[],bw:[],pref:{},draft:null,last:null,rest:true,tab:'train',liftSel:'',summary:null}}
 function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s)return Object.assign(def(),s)}catch(e){}return def()}
 let S=load();
-function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function save(noCloud){S.savedAt=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(!noCloud&&typeof cloudSoon==='function')cloudSoon()}
 
 /* ---------- HELPERS ---------- */
 const $=s=>document.querySelector(s);
@@ -413,9 +413,55 @@ function rSettings(){
  <li>Miss the bottom of the range two sessions in a row → drop about 10% and rebuild.</li>
  <li>Hotel dumbbells maxed out → slow tempo and higher reps instead.</li>
  <li>Bodyweight moves level up to a harder version.</li></ul></div>
- <div class="card"><h2>Backup</h2><button class="btn" data-act="backup">Save backup file</button><button class="btn ghost" data-act="restore">Restore from backup</button><button class="btn red" data-act="reset">Erase everything</button></div>
+ ${rCloud()}
+ <div class="card"><h2>Backup file</h2><button class="btn" data-act="backup">Save backup file</button><button class="btn ghost" data-act="restore">Restore from backup</button><button class="btn red" data-act="reset">Erase everything</button></div>
  <div class="mute" style="text-align:center;margin:18px 0">Rat Lab Gym · Version ${VERSION}</div>`;
 }
+
+
+/* ---------- CLOUD SAVE (private GitHub repo) ---------- */
+const CLOUD={repo:'hulibarri/Rat-lab-saves',file:'rat-lab-gym.json',kk:'ratlab.cloud.key',ak:'ratlab.cloud.at.gym',name:'Rat Lab Gym'};
+let cSha=null,cTimer=null,cErr='',cBusy=false;
+function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return''}}
+function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+const cKey=()=>lsGet(CLOUD.kk);
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
+function gh(path,opt){opt=opt||{};return fetch('https://api.github.com/repos/'+CLOUD.repo+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+cKey(),Accept:'application/vnd.github+json'}}))}
+function errMsg(st){return st===401?'Key expired or wrong. Paste a new one.':st===404||st===403?"This key can't reach Rat-lab-saves.":'Offline or GitHub busy. Will retry.'}
+async function cloudGet(){const r=await gh('/contents/'+CLOUD.file);if(r.status===404){const t=await gh('');if(!t.ok)throw t.status;cSha=null;return null}if(!r.ok)throw r.status;const j=await r.json();cSha=j.sha;return JSON.parse(b64d(j.content))}
+function cloudData(){const d=Object.assign({},S);delete d.tab;delete d.summary;return d}
+async function cloudPut(retry){
+ const body=JSON.stringify(Object.assign({message:CLOUD.name+' save '+new Date().toISOString(),content:b64e(JSON.stringify(cloudData()))},cSha?{sha:cSha}:{}));
+ const r=await gh('/contents/'+CLOUD.file,{method:'PUT',body,keepalive:body.length<60000});
+ if((r.status===409||r.status===422)&&!retry){await cloudGet();return cloudPut(true)}
+ if(!r.ok)throw r.status;cSha=(await r.json()).content.sha;
+}
+function cloudSoon(){if(!cKey())return;clearTimeout(cTimer);cTimer=setTimeout(cloudSync,15000)}
+async function cloudSync(){clearTimeout(cTimer);cTimer=null;if(!cKey()||cBusy)return;cBusy=true;
+ try{if(cSha===null)await cloudGet();await cloudPut();lsSet(CLOUD.ak,String(Date.now()));cErr=''}catch(e){cErr=errMsg(e);if(typeof e!=='number'||e>=500)cloudSoon()}
+ cBusy=false;if(S.tab==='settings')render()}
+function loadCloud(d){const tab=S.tab;S=Object.assign(def(),d);S.tab=tab;S.summary=null;save(true);render()}
+async function cloudPull(){if(!cKey())return;
+ try{const d=await cloudGet();cErr='';
+  if(d&&(d.savedAt||0)>(S.savedAt||0)){loadCloud(d);lsSet(CLOUD.ak,String(Date.now()));toast('Loaded your latest cloud save')}
+  else if(!d||(S.savedAt||0)>(d.savedAt||0))cloudSync();
+ }catch(e){cErr=errMsg(e)}
+ if(S.tab==='settings')render()}
+async function setKey(k){
+ k=(k||'').trim();if(!/^(github_pat_|ghp_)/.test(k)){toast("That doesn't look like a GitHub key");return}
+ lsSet(CLOUD.kk,k);toast('Checking key…');
+ try{const d=await cloudGet();cErr='';
+  if(d&&(d.sessions||[]).length&&confirm(`Found a cloud save with ${(d.sessions||[]).length} workouts. Load it onto this phone?\n\nCancel = keep this phone's data and replace the cloud copy.`)){loadCloud(d);lsSet(CLOUD.ak,String(Date.now()));toast('Cloud save loaded')}
+  else{await cloudSync();toast('Cloud save connected ✓')}
+ }catch(e){lsSet(CLOUD.kk,null);cErr='';toast(errMsg(e))}
+ render()}
+function rCloud(){
+ const k=cKey(),at=+lsGet(CLOUD.ak);
+ if(!k)return`<div class="card"><h2>Cloud save</h2><div class="mute">Saves your workouts to your private Rat-lab-saves repo on GitHub, so nothing is lost if Safari clears or you switch phones. Copy your key, then tap Paste key.</div><button class="btn" data-act="pastekey">Paste key</button><div class="row"><input id="keyIn" class="inp" type="password" autocomplete="off" placeholder="or paste it here" style="flex:1"><button class="btn sm" data-act="typedkey">Save</button></div></div>`;
+ return`<div class="card"><h2>Cloud save</h2><div class="mute">${cErr?`<span style="color:var(--bad)">⚠ ${cErr}</span>`:`✓ Connected${at?' · last saved '+new Date(at).toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):''}`}</div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="cloudnow">Save now</button><button class="btn sm" style="background:var(--card2);color:var(--text)" data-act="cloudload">Load from cloud</button></div><button class="link m" data-act="cloudoff" style="margin-top:8px">Remove key from this phone</button></div>`;
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&cTimer)cloudSync()});
 
 /* ---------- MAIN RENDER ---------- */
 function render(){
@@ -452,6 +498,11 @@ document.addEventListener('click',ev=>{
  case'addset':{const e=S.draft.ex[i],l=e.sets[e.sets.length-1];e.sets.push({w:l?l.w:'',r:'',done:false});save();render();break}
  case'rmset':{S.draft.ex[i].sets.pop();save();render();break}
  case'finish':finish();break;
+ case'pastekey':(navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText():Promise.reject()).then(setKey).catch(()=>toast('Paste into the box below instead'));break;
+ case'typedkey':setKey($('#keyIn').value);break;
+ case'cloudnow':cloudSync().then(()=>toast(cErr||'Saved to cloud'));break;
+ case'cloudload':cloudGet().then(d=>{if(!d){toast('No cloud save yet');return}if(confirm('Replace this phone\'s data with the cloud copy?')){loadCloud(d);toast('Loaded from cloud')}}).catch(e=>toast(errMsg(e)));break;
+ case'cloudoff':if(confirm('Remove the key from this phone? Your cloud save stays on GitHub.')){lsSet(CLOUD.kk,null);lsSet(CLOUD.ak,null);render()}break;
  case'go':S.draft.cur=i;S.draft.swap=null;save();render();scrollTo(0,0);break;
  case'next':S.draft.cur=Math.min((S.draft.cur||0)+1,S.draft.ex.length-1);S.draft.swap=null;save();render();scrollTo(0,0);break;
  case'prev':S.draft.cur=Math.max((S.draft.cur||0)-1,0);S.draft.swap=null;save();render();scrollTo(0,0);break;
@@ -511,6 +562,7 @@ function finish(){
 if(S.draft){S.draft.ex=S.draft.ex.map((e,i)=>OPT[e.opt]?e:newEntry(pickOpt(S.draft.wid,i)))}
 if(S.equip)delete S.equip.bands;
 render();
+cloudPull();
 </script>
 </body>
 </html>
