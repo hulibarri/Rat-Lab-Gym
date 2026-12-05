@@ -115,7 +115,7 @@ ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}
 <button data-act="tab" data-t="settings"><span class="ic">⚙️</span>Settings</button>
 </nav>
 <script>
-const VERSION='1.7';
+const VERSION='1.8';
 const LS='speedgym.v1';
 
 /* ---------- EQUIPMENT ---------- */
@@ -423,8 +423,8 @@ function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(
 const cKey=()=>lsGet(CLOUD.kk);
 const b64e=s=>btoa(unescape(encodeURIComponent(s)));
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
-function gh(path,opt){opt=opt||{};return fetch('https://api.github.com/repos/'+CLOUD.repo+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+cKey(),Accept:'application/vnd.github+json'}}))}
-function errMsg(st){return st===401?'Key expired or wrong. Paste a new one.':st===404||st===403?"This key can't reach Rat-lab-saves.":'Offline or GitHub busy. Will retry.'}
+function gh(path,opt){opt=opt||{};return fetch('https://saves.ratlabgolf.com/repos/'+CLOUD.repo+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+cKey(),Accept:'application/vnd.github+json'}}))}
+function errMsg(st){return st===401?'Key expired or wrong. Paste a new one.':st===404||st===403?"This key can't reach Rat-lab-saves.":'Offline or save server busy. Will retry.'}
 async function cloudGet(){const r=await gh('/contents/'+CLOUD.file);if(r.status===404){const t=await gh('');if(!t.ok)throw t.status;cSha=null;return null}if(!r.ok)throw r.status;const j=await r.json();cSha=j.sha;return JSON.parse(b64d(j.content))}
 function cloudData(){const d=Object.assign({},S);delete d.tab;delete d.summary;return d}
 async function cloudPut(retry){
@@ -455,7 +455,7 @@ async function setKey(k){
  render()}
 function rCloud(){
  const k=cKey(),at=+lsGet(CLOUD.ak);
- if(!k)return`<div class="card"><h2>Cloud save</h2><div class="mute">Saves your workouts to your private Rat-lab-saves repo on GitHub, so nothing is lost if Safari clears or you switch phones. Copy your key, then tap Paste key.</div><button class="btn" data-act="pastekey">Paste key</button><div class="row"><input id="keyIn" class="inp" type="password" autocomplete="off" placeholder="or paste it here" style="flex:1"><button class="btn sm" data-act="typedkey">Save</button></div></div>`;
+ if(!k)return`<div class="card"><h2>Cloud save</h2><div class="mute">Saves your workouts to your private Rat Lab cloud, so nothing is lost if Safari clears or you switch phones. Copy your key, then tap Paste key.</div><button class="btn" data-act="pastekey">Paste key</button><div class="row"><input id="keyIn" class="inp" type="password" autocomplete="off" placeholder="or paste it here" style="flex:1"><button class="btn sm" data-act="typedkey">Save</button></div></div>`;
  return`<div class="card"><h2>Cloud save</h2><div class="mute">${cErr?`<span style="color:var(--bad)">⚠ ${cErr}</span>`:`✓ Connected${at?' · last saved '+new Date(at).toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):''}`}</div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="cloudnow">Save now</button><button class="btn sm" style="background:var(--card2);color:var(--text)" data-act="cloudload">Load from cloud</button></div><button class="link m" data-act="cloudoff" style="margin-top:8px">Remove key from this phone</button></div>`;
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&cTimer)cloudSync()});
