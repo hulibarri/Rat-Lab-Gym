@@ -71,31 +71,39 @@ function migrate(raw){
  return data
 }
 function parseJSON(s){return JSON.parse(s,(k,v)=>{if(['__proto__','constructor','prototype'].includes(k))throw Error('Invalid key');return v})}
+const profile=GymAccounts.read();
+function wasPaired(){
+ try{return !!(localStorage.getItem('ratlab.cloud.base.gym')||localStorage.getItem('ratlab.cloud.key.gym'))}
+ catch{return false}
+}
 let S,storeIssue=false,blocked=false;
 try{
- const old=localStorage.getItem(LS),raw=old?parseJSON(old):null;
+ const old=profile?null:localStorage.getItem(LS),raw=profile?profile.data:old?parseJSON(old):null;
  S=migrate(raw);
- if(raw&&!raw.gymVersion&&!localStorage.getItem(BEFORE))localStorage.setItem(BEFORE,old)
+ if(!profile&&raw&&!raw.gymVersion&&!localStorage.getItem(BEFORE))localStorage.setItem(BEFORE,old)
 }catch{blocked=true;S??=migrate()}
 let page='train',day=S.last==='A'?'B':'A',active=false,club='Driver',historyTab='Workouts',lift='',timer=null;
-const sync=window.GymSync({get:()=>S,apply(raw){
+const handlers={get:()=>S,validate:migrate,apply(raw){
  const next=migrate(raw);
  if(blocked)return false;
- localStorage.setItem(LS,JSON.stringify(next));
+ if(!profile)localStorage.setItem(LS,JSON.stringify(next));
  S=next;storeIssue=false;active=false;day=S.last==='A'?'B':'A';stopTimer();
  if(modal.open&&sheet!=='cloud')close();
  render();toast('Loaded your cloud save');return true
-},notify:updateStatus});
+},notify:updateStatus};
+const sync=profile?GymAccounts.sync(profile,handlers):wasPaired()?window.GymSync(handlers):{
+ status:()=>({state:'local',connected:false,message:'On this device'}),start(){},changed(){}
+};
 function save(){
  if(blocked){toast('Storage unavailable. Export a backup in Settings.');return}
  S.savedAt=Math.max(Date.now(),S.savedAt+1);
- try{localStorage.setItem(LS,JSON.stringify(S));storeIssue=false}catch{storeIssue=true}
+ if(!profile)try{localStorage.setItem(LS,JSON.stringify(S));storeIssue=false}catch{storeIssue=true}
  sync.changed();updateStatus()
 }
 function updateStatus(){
- const s=sync.status(),label={local:'On device',ok:'Synced',pending:'Pending',syncing:'Syncing',error:'Sync issue',conflict:'Review saves'};
+ const s=sync.status(),label={expired:'Sign in',local:gymServices&&!blocked?'Sign in':'On device',ok:'Synced',pending:'Pending',syncing:'Syncing',error:'Sync issue',conflict:'Review saves'};
  $('#syncStatus').innerHTML=icon('cloud')+'<span>'+(blocked||storeIssue?'Check storage':label[s.state])+'</span>';
- $('#notice').innerHTML=blocked||storeIssue?'Device save unavailable. Export your backup in Settings before leaving.':s.state==='conflict'?btn('cloud','Two saves need review. Choose a copy.','','link'):'';
+ $('#notice').innerHTML=blocked||storeIssue?'Device save unavailable. Export your backup in Settings before leaving.':profile&&s.state==='pending'&&s.message.includes('unavailable')?btn('cloud','Offline edits in this tab. Reconnect before closing.','','link'):s.state==='expired'?btn('cloud','Sign in again to sync.','','link'):s.state==='conflict'?btn('cloud','Two saves need review. Choose a copy.','','link'):'';
  if(sheet==='cloud'&&modal.open)cloudPanel()
 }
 function render(){
@@ -314,26 +322,79 @@ function showSettings(){
  <div><h3>Weight suggestions</h3><p>Complete every target set and mark the lift Easy to get a small increase next time. Otherwise it keeps the lightest weight you logged last time. Adjust to the weights available.</p></div>
  <h3>Backups</h3><div class="row">${btn('backup',icon('export')+' Export')}${btn('restore','Import')}</div>
  ${hasOld()?btn('oldBackup','Export original v1 backup','','link'):''}
- <small>RatLab Gym 2.1 · Backup files exclude your save key.</small>`,'settings')
+ <small>RatLab Gym 2.2 · Backups contain your training data.</small>`,'settings')
 }
-function hasOld(){try{return !!localStorage.getItem(BEFORE)}catch{return false}}
+function hasOld(){if(profile)return false;try{return !!localStorage.getItem(BEFORE)}catch{return false}}
 function backup(data,name='gym'){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download=`RatLab_${name}_${today()}.json`;
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
+let signInEmail='';
 function cloudPanel(){
  const s=sync.status(),busy=s.state==='syncing';
  const opt=(v,k,name)=>`<article class="paper"><h3>${name}</h3><p>${v.sessions.length} workouts · ${v.chs.length} speed logs</p><small>${v.savedAt?new Date(v.savedAt).toLocaleString():'No date'}</small><div class="row">${btn('version','Keep this copy',k)}${btn('copyOut','Export',k,'link')}</div></article>`;
- popup('Cloud save',`<div class="callout">${esc(s.message)}${s.connected&&s.at?`<small>Last sync · ${new Date(s.at).toLocaleString()}</small>`:''}</div>
- ${busy?'<p>Contacting RatLab Saves…</p>':s.remote?`<p>Keep both by exporting backups first. Choosing a copy replaces the other one.</p>${opt(S,'local','This device')}${opt(s.remote,'remote','Cloud')}`:
- s.connected?`<p>Your workouts, unfinished sets, equipment and speed history use the existing private RatLab save. Offline edits sync after you reconnect.</p>${btn('sync','Sync now','','primaryBtn')}${btn('disconnect','Disconnect this device','','link')}`:
- `<p>Progress saves on this device. Connect your existing RatLab save key to use the same private workout history on other devices.</p>
- <form id="connect" class="stack"><label>RatLab save key<input type="password" name="key" placeholder="Enter your existing key" autocomplete="off" required autocapitalize="off" spellcheck="false"></label><small>Use only a key limited to RatLab Saves on a trusted device. This browser stores the key locally. Never share it in chat.</small><button class="primaryBtn">Connect cloud save</button></form>`}
- ${btn('backup','Export device backup','','link')}`,'cloud')
+ const status=`<div class="callout" role="status">${profile?`<b class="address">${esc(profile.email)}</b>`:''}${esc(s.message)}${s.connected&&s.at?`<small>Last sync · ${new Date(s.at).toLocaleString()}</small>`:''}</div>`;
+ const backupLink=btn('backup','Export backup','','link');
+ if(!s.connected){
+   if(gymServices&&!blocked){
+     popup('Save your progress',`<p>Use your email to sync your workouts and clubhead speed across devices. Guest progress stays on this device unless you choose to copy it.</p>
+       ${emailForm()}<div class="between">${btn('close','Stay as guest','','link')}${backupLink}</div>`,'login');
+   }else{
+     popup('Device backup',`<p>Workouts and clubhead speed are saved in this browser. Export a copy before clearing your data or switching phones.</p>
+      ${btn('backup','Export backup','','primaryBtn')}${btn('restore','Import backup')}`,'cloud');
+   }
+   return;
+ }
+ const logout=btn('disconnect',profile?'Sign out':'Disconnect this device','','link');
+ let body;
+ if(s.state==='expired')body=emailForm(profile.email);
+ else if(busy)body='<p>Checking your progress…</p>';
+ else if(s.remote)body=`<p>Export both copies first if you want to keep them. Choosing a copy replaces the other one.</p>${opt(S,'local','This device')}${opt(s.remote,'remote','Cloud')}`;
+ else body=`<p>${profile?'Workouts, equipment and speed history sync here. Wait for Synced before closing this tab. Sign in again on a new device or after 24 hours.':'This device is linked to your original RatLab save. Disconnect to use a separate email account.'}</p>${btn('sync','Sync now','','primaryBtn')}`;
+ popup('Cloud save',status+body+`<div class="between">${backupLink}${logout}</div>`,s.state==='expired'?'login':'cloud')
 }
-
-
+function emailForm(email=''){
+ return `<form id="signIn" class="stack"><label>Email address<input type="email" inputmode="email" required autocomplete="email" placeholder="you@example.com" autocapitalize="none" maxlength="254" spellcheck="false" value="${esc(email)}" name="email" ${profile?'readonly':''}></label>
+ <small class="authError" role="alert" hidden></small><button class="primaryBtn">Email me a code</button></form>`
+}
+function codeForm(email){
+ signInEmail=email;
+ popup('Check your email',`<p>Enter the six digit code sent to <b class="address">${esc(email)}</b>.</p>
+ <form id="verify" class="stack"><label>Sign in code<input name="code" required maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"></label>
+ <small class="authError" role="alert" hidden></small><button class="primaryBtn">Sign in</button></form>
+ ${btn('cloud',profile?'Request another code':'Change email or resend','','link')}`,'login');
+ $('#verify input').focus()
+}
+async function signIn(form,fields){
+ const send=form.id==='signIn', email=send?fields.get('email').trim().toLowerCase():signInEmail;
+ const output=form.querySelector('.authError'), button=form.querySelector('button'), label=button.textContent;
+ if(button.disabled)return;
+ button.disabled=true;button.textContent=send?'Sending…':'Signing in…';output.hidden=true;
+ const current=()=>form.isConnected&&modal.open;
+ try{
+   if(send){
+     await GymAccounts.send(email);
+     if(current())codeForm(email);
+     return
+   }
+   const account=await GymAccounts.login(email,fields.get('code'),profile,migrate);
+   if(!current()){await GymAccounts.revoke(account);return}
+   if(!profile&&account.revision===0&&S.savedAt&&confirm(`Copy this device’s ${S.sessions.length} workouts, ${S.chs.length} speed logs, equipment body weight and any unfinished sets to ${email}? The original stays on this device. Cancel to start with an empty account.`)){
+     account.data=S;account.dirty=true
+   }
+   try{GymAccounts.enter(account)}catch(e){await GymAccounts.revoke(account);throw e}
+ }catch(e){
+   if(!current())return;
+   output.hidden=false;
+   output.textContent=e===429?'Too many attempts. Wait a few minutes before trying again.':
+     e===403?'Check that you used the same email address.':
+     !send&&[400,401,422].includes(e)?'That code is invalid or expired. Try again or request another.':
+     e?.name==='QuotaExceededError'?'This tab could not save your session. Free up space first.':
+     send?'Could not send a code. Check your address and connection.':'Could not finish signing in. Your current progress is unchanged.';
+   button.disabled=false;button.textContent=label
+ }
+}
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button[data-a]');if(!b)return;
  const {a,k}=b.dataset;
@@ -368,7 +429,7 @@ document.addEventListener('click',ev=>{
    S.dbmax=convert(S.dbmax,S.unit,k);S.unit=k;save();render();showSettings();break;
  case 'rest':S.rest=!S.rest;if(!S.rest)stopTimer();save();showSettings();break;
  case 'cloud':cloudPanel();break;
- case 'disconnect':if(confirm('Disconnect Gym here? The cloud copy stays saved.'))sync.disconnect();break;
+ case 'disconnect':if(confirm(profile?(profile.dirty?'Changes have not synced. Signing out discards them. Sign out anyway?':'Sign out of this tab and return to guest mode?'):'Disconnect Gym here? The cloud copy stays saved.'))sync.disconnect();break;
  case 'sync':sync.sync();break;
  case 'version':if(confirm('Keep the '+(k==='local'?'device':'cloud')+' version and replace the other?'))sync.resolve(k);break;
  case 'copyOut':backup(k==='remote'?sync.status().remote:S,k);break;
@@ -387,7 +448,7 @@ document.addEventListener('submit',ev=>{
  ev.preventDefault();const f=ev.target;
  if(f.id.startsWith('chs'))return speedSubmit(ev);
  const fields=new FormData(f);
- if(f.id==='connect')return sync.connect(fields.get('key'));
+ if(f.id==='signIn'||f.id==='verify')return signIn(f,fields);
  if(f.id==='limit'){S.dbmax=+fields.get('max')||0;toast('Dumbbell limit saved')}
  else if(f.id==='savePreset'){
    const n=fields.get('gym').trim();
@@ -408,12 +469,12 @@ document.addEventListener('change',async ev=>{
    const raw=parseJSON(await f.text());if(!raw)throw Error();
    const next=migrate(raw);
    if(!confirm(`Restore ${next.sessions.length} workouts and ${next.chs.length} speed entries? This replaces local data${sync.status().connected?' and syncs to the cloud':''}.`))return;
-   localStorage.setItem('speedgym.beforeImport',JSON.stringify(S));
+   if(!profile)localStorage.setItem('speedgym.beforeImport',JSON.stringify(S));
    blocked=false;S=next;day=S.last==='A'?'B':'A';stopTimer();close();save();jump('train');toast('Backup restored')
  }catch{toast('Check the backup format and available storage.')}
 });
 window.addEventListener('storage',e=>{
- if(e.key!==LS||!e.newValue||storeIssue||blocked)return;
+ if(profile||e.key!==LS||!e.newValue||storeIssue||blocked)return;
  try{
   const incoming=migrate(parseJSON(e.newValue));
   if(incoming.savedAt<=S.savedAt)return;
@@ -423,5 +484,11 @@ window.addEventListener('storage',e=>{
 });
 render();
 if(!blocked)sync.start();
+if(profile){
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+ window.addEventListener('beforeunload',e=>{
+   if(profile.dirty && document.body.childElementCount && !document.querySelector('#verify')){e.preventDefault();e.returnValue=true}
+ })
+}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>toast('Offline app files unavailable. Try reloading.'));
 

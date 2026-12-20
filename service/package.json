@@ -1,0 +1,8 @@
+{
+  "name":"ratlab-gym-service",
+  "private": true,
+  "type": "module",
+  "scripts": {"test":"node --test account-api.test.mjs","bundle":"node build.mjs"},
+  "dependencies":{"pg":"8.23.1","@neon/functions":"0.11.0"},
+  "devDependencies":{"@electric-sql/pglite":"0.6.3","esbuild":"0.28.2"}
+}

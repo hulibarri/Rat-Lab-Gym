@@ -18,9 +18,22 @@ The sessions adapt components of published programs. No study establishes that t
 
 ## Progress
 
-Training data stays in the browser and optionally syncs through the existing private RatLab Saves service. Use the cloud button on a trusted device and your existing restricted save key. Never enter a general account password. Device backups exclude credentials. The service is for the existing RatLab owner. Other visitors can log workouts locally and export backups.
+Tap **Sign in** or the cloud icon. Enter your email, request a code and enter the six digits in Gym. Your account follows your email across devices. Anyone can continue as a guest. Guest history stays in the current browser.
 
-The upgrade keeps the original local save key and a separate copy of any existing version 1 data. Earlier unfinished sets can be archived from History. Review conflicts by exporting both copies before choosing one. Finish syncing on one device before editing on another. To use the app on a new device, connect the save key or import an exported backup.
+On your first login to an empty account, you can choose to copy this browser's guest data to your private account. Only copy your own data. The original stays on the device. If your other device already holds a cloud history, signing in opens that history instead. To switch accounts, tap the cloud and choose **Sign out**. Sign out before leaving a shared device.
+
+The signed in session lasts up to 24 hours in the current tab. Account changes are queued in that tab while offline. Reconnect and wait for **Synced** before closing the tab or editing on another device. For competing edits, export both backups before choosing which copy to keep. Backups contain workout details, speed readings, equipment and weight entries. They exclude sign in credentials. Keep them private.
+
+Devices previously paired with the original RatLab service can still sync the original account. Sync and export a backup there before disconnecting. After disconnecting, sign in by email to use a separate account. The upgrade preserves guest records and the earlier version 1 backup. History can archive earlier unfinished sets.
+
+## Email service
+
+The site remains on GitHub Pages. The public endpoints in [accounts.js](accounts.js) use Managed Better Auth for email codes and a Neon Function for private records. The service accepts only verified identities and scopes every read and write to the authenticated account. A revision check prevents overwriting a newer save. The database is private to this service. No browser receives a database credential. Neon supplies the shared email sender used for initial testing. Set up a dedicated sender before promoting the app to a larger audience.
+
+The [service source](service/account-api.mjs) runs with Node 24. Its [schema](service/account-schema.sql) is already installed on the Gym project. Run `npm install`, `npm test` and `npm run bundle` in the service directory for local checks and a new `index.mjs` build. Only the bundled module goes in the function deployment ZIP. Neon supplies the database and authentication environment variables. Updating GitHub Pages does not change the deployed function. The project uses a fixed 0.25 CU database that sleeps after five idle minutes.
+
+The separate [browser test](tests/ui/email-login.cjs) runs with Playwright and Chromium on localhost. Set `CHROME_PATH` if using a custom executable. It simulates two users and blocks external requests.
+
 
 ## Maintenance
 
