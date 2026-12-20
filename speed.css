@@ -1,0 +1,75 @@
+.chsCard .chsDetails {
+  display:inline-flex; gap:2px; align-items:center; font-size:13px; white-space:nowrap
+}
+.chsCard .chsDetails .icon,.chsTabs .icon { width:15px; height:15px }
+.chsOverview {
+  display:flex; gap:18px; align-items:center; margin:0 0 16px;
+  font-variant-numeric:tabular-nums
+}
+.chsGauge {display:block; width:88px; max-width:32%; flex:none; height:auto}
+.chsOverview p,.chsHistory p,.chsGoal p {
+  font-size:13px; color:var(--muted); line-height:1.45; margin:4px 0 0
+}
+.chsReading,.chsStats strong {
+  font-family:var(--display); font-size:28px; font-weight:850;
+  letter-spacing:-.04em; line-height:1.1; color:var(--cream)
+}
+.chsReading span {font:600 13px system-ui;letter-spacing:0;color:var(--muted)}
+.chsCard .chsLogBtn {display:flex; gap:7px; width:100%; align-items:center; justify-content:center}
+.chsCard .chsLogBtn .icon {stroke:var(--red);width:18px}
+.chsPage .chsAdd {display:inline-flex;width:auto; min-height:42px; gap:6px;padding:10px 14px;font-size:13px;white-space:nowrap}
+.chsPage .chsAdd .icon {width:17px}
+.chsPage .chsTabs {display:grid;grid-template-columns:.9fr .85fr 1.25fr; width:100%}
+.chsTabs button {display:flex;justify-content:center;align-items:center;gap:3px;padding-inline:4px;min-width:0;white-space:normal}
+.chsTabs .icon {flex:none;transform:rotate(90deg)}
+.chsIntro {text-align:center; padding:24px 0 2px}
+.chsIntro .chsGauge {margin:0 auto 14px;width:98px}
+.chsIntro p {margin:9px auto 0;max-width:38ch}
+.chsStats {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:24px 0 10px
+}
+.chsStats span {color:var(--muted);font-size:13px}
+.chsStats strong {display:block;margin-top:5px;font-size:clamp(20px,5.9vw,31px)}
+.chsLegend {display:flex;gap:13px;align-items:center;flex-wrap:wrap;margin:24px 0 10px;font-size:12px}
+.chsLegend span:before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--red)}
+.chsLegend span:nth-child(2):before {background:var(--cream)}
+.chsLegend small {margin:0 0 0 auto;color:var(--muted);font-size:12px}
+.chsGraph {display:block;width:100%;height:auto}
+.chsGraph text {font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.chsDates {margin:1px 0 0 11%;color:var(--muted);font-size:12px}
+.chsDates span:last-child {text-align:right}
+.chsGoal {border-top:1px solid var(--line); padding-top:16px;margin-top:20px; font-size:14px;gap:8px}
+.chsGoal .link {white-space:nowrap}
+.chsHistory summary {font-size:13px;color:var(--cream);cursor:pointer;margin-top:6px}
+.chsHistory .grow {min-width:0; overflow-wrap:anywhere}
+.chsHistory .square {flex:none}
+.chsPicker,.chsFields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chsPicker button.ghost {font-size:13px;padding-inline:8px}
+.chsPicker small {margin:0}
+.chsFields select,.chsFields input,#chsGoal input {
+  display:block; box-sizing:border-box; min-width:0; max-width:100%;width:100%;
+  font-size:16px; margin-top:7px
+}
+.chsFields label {min-width:0}
+#chsInputs {display:grid;gap:10px}
+.chsEntry label {display:block;flex:0 0 68px;font-size:14px}
+.chsEntry input {min-width:0;flex:1}
+.chsEntry .square {flex:none}
+.chsError {font-size:14px; color:var(--cream); padding-left:10px; border-left:3px solid var(--red)}
+.chsError:empty {display:none}
+@media(max-width:430px){
+  .chsPage .sectionTitle h2,.chsCard .sectionTitle h2 {font-size:17px}
+  .chsPage .chsAdd {padding:8px 10px;font-size:12px}
+  .chsPage .chsTabs button {font-size:12px;gap:1px}
+  .chsStats span,.chsLegend,.chsLegend small {font-size:11px}
+  .chsLegend {gap:8px}
+  .chsStats {gap:5px}
+  .chsFields {grid-template-columns:1fr}
+  .chsEntry label {flex-basis:60px}
+}
+@media(max-width:360px){
+  .chsPage .chsAdd .icon,.chsCard .chsDetails .icon {display:none}
+  .chsPage .sectionTitle h2,.chsCard .sectionTitle h2 {font-size:15px}
+  .chsTabs .icon {display:none}
+  .chsOverview {gap:12px}
+}
