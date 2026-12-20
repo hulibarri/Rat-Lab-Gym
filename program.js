@@ -1,5 +1,6 @@
 /* Each key represents a distinct intervention, regardless of the number of links. */
 const studies = {
+  bliss: ['Bliss et al. · 2015', 'In 16 junior golfers, the group training jumps and throws for eight weeks improved average 5 iron speed from 133.9 to 137.9 km/h. The study did not isolate jumps or test adult driver speed.', 'https://www.golfsciencejournal.org/article/4975-the-effects-of-an-eight-week-plyometric-training-program-on-golf-swing-performance-characteristics-in-skilled-adolescent-golfers', 'https://www.golfsciencejournal.org/article/4975-the-effects-of-an-eight-week-plyometric-training-program-on-golf-swing-performance-characteristics-in-skilled-adolescent-golfers/attachment/14576.pdf#page=4', 'Tables 1 and 2'],
   doan: ['Doan et al. · 2006', '16 college golfers trained for 11 weeks. Average clubhead speed rose 1.6%. The study had no control group.', 'https://pubmed.ncbi.nlm.nih.gov/16503694/', 'https://www.researchgate.net/publication/7273349_Effects_of_Physical_Conditioning_on_Intercollegiate_Golfer_Performance', 'Table 3'],
   fletcher: ['Fletcher & Hartwell · 2004', 'In a trial of 11 men, the group doing weights and plyometrics twice a week for eight weeks improved driver speed. Controls showed no significant change.', 'https://pubmed.ncbi.nlm.nih.gov/14971982/', 'https://www.academia.edu/57122222/Effect_of_an_8_Week_Combined_Weights_and_Plyometrics_Training_Program_on_Golf_Drive_Performance', 'Table 1'],
   oranchuk: ['Oranchuk et al. · 2020', 'In an eight week trial of 12 college golfers, the strength and power group increased average clubhead speed by 3.2%. The change in peak speed was inconclusive.', 'https://pubmed.ncbi.nlm.nih.gov/29461422/', 'https://www.researchgate.net/publication/323211103_Eight_Weeks_of_Strength_and_Power_Training_Improves_Club_Head_Speed_in_Collegiate_Golfers', 'Tables 2 and 3'],
@@ -18,6 +19,9 @@ const gear = {
 // Sets, reps, order and rest are RatLab programming choices. Each item must pass
 // independently, even if it appears by way of an equipment substitution.
 const moves = {
+  jump: {name:'Standing broad jump', group:'Power', mode:'body', sets:3, reps:5, rest:120,
+    cue:'Use a clear, level floor with good traction and room to land. Start with both feet planted. Swing your arms back, bend at your hips and knees, then jump forward. Land softly on both feet with bent knees. Hold your balance and reset. Skip this move if space is tight or landings feel unstable.',
+    refs:{bliss:'Standing broad jump, 3 × 5 in the first training block', shaw:'Horizontal jump, 3 × 5 in weeks 5 through 8'}},
   lunge: {name:'Bodyweight lunge', group:'Lower body', mode:'body', sets:3, reps:8, each:true, rest:75,
     cue:'Stand tall. Step forward and bend both knees, keeping the front foot planted. Press back to standing. Finish both sides before marking the set.',
     refs:{weston:'Lunge without equipment', shaw:'Lunge in the first training block. Load was unspecified'}},
@@ -53,19 +57,28 @@ const moves = {
     refs:{shaw:'Rotational medicine ball throw',choi:'Golf style weighted throws from waist and shoulder height'}}
 };
 function qualifies(m) {
-  return !!m && new Set(Object.keys(m.refs || {}).filter(k => Object.hasOwn(studies,k)).map(k=>studies[k][2])).size >= 2;
+  const sources = new Set();
+  for (const [key, description] of Object.entries(m?.refs || {})) {
+    if (!Object.hasOwn(studies,key) || typeof description !== 'string' || !description.trim()) continue;
+    const url = studies[key]?.[2];
+    if (typeof url === 'string' && url.startsWith('https://')) sources.add(url.split('#')[0]);
+  }
+  return sources.size >= 2;
 }
 function eligible(id, eq) {
   const m = Object.hasOwn(moves,id) && moves[id];
   return qualifies(m) && (m.requires || []).every(k => eq[k] === true);
 }
-function routine(day,eq) {
+function routine(day,eq,noJump=false) {
   const choose = (...ids) => ids.find(k => eligible(k,eq));
-  const power = choose('toss');
-  const legs = choose('squat',day === 'B' ? 'bridge' : 'lunge');
-  const hinge = choose('rdl');
-  return [power, legs, hinge, day === 'B' ? 'shoulder' : 'bench',
-    choose('bent','row'), day === 'B' ? 'side' : 'plank'].filter(id=>id && eligible(id,eq));
+  return [
+    noJump ? choose('toss') : choose('toss','jump'),
+    choose('squat','lunge'),
+    choose('rdl','bridge'),
+    choose(day === 'B' ? 'shoulder' : 'bench'),
+    choose('bent','row'),
+    choose(day === 'B' ? 'side' : 'plank')
+  ].filter(Boolean);
 }
 function loadMode(m){return ['db','bb','ball'].includes(m.mode)}
 function dose(m){return `${m.sets} × ${m.reps}${m.mode==='time'?' sec':''}${m.each?' / side':''}`}

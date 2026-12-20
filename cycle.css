@@ -1,0 +1,58 @@
+.progressPanel{padding:0 var(--pad);background:linear-gradient(110deg,#191610,var(--panel))}
+.roadmapBtn,.roadmapBtn>span{width:100%}
+.roadmapBtn{display:block;text-align:left;padding-top:17px}
+.roadmapBtn .between>span{display:flex;align-items:baseline;gap:11px}
+.roadmapBtn b{font:850 16px var(--display);letter-spacing:-.04em}
+.roadmapBtn .icon{width:17px;height:17px;color:var(--muted)}
+.cycleTag{font-size:13px;color:var(--cream);font-weight:500}
+.cycleTag:before{content:'·';margin-right:10px;color:var(--muted)}
+.weekTrack{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:13px}
+.weekTrack i{height:7px;display:block;background:#3a362e;border-radius:2px}
+.weekTrack .hit{background:var(--red)}
+.weekTrack .now{background:var(--cream)}
+.weekTrack i:nth-child(4n+1):not(:first-child){margin-left:5px}
+.cycleFoot{padding:3px 0 4px;font-size:13px;color:var(--muted)}
+.cycleFoot .link{font-size:13px;gap:6px}
+.cycleFoot .icon{color:var(--light)}
+.recoverNote,.blockGuide{font-size:13px;color:var(--muted);margin:0 0 13px;line-height:1.45}
+.blockGuide{padding:0 var(--pad) 11px;border-bottom:1px solid var(--line);margin:0}
+.jumpChoice{padding:0 var(--pad) 12px;color:var(--cream);font-size:13px}
+.phaseList article{padding:0 0 22px 20px;position:relative}
+.phaseList article:not(:last-child):before{content:'';position:absolute;top:8px;bottom:-8px;left:4px;width:1px;background:var(--line)}
+.phaseList article:after{content:'';width:9px;height:9px;background:#514936;position:absolute;left:0;top:3px;border-radius:50%}
+.phaseList article.current:after{background:var(--red)}
+.phaseList .eyebrow{font-size:10px;color:var(--muted)}
+.phaseList .current .eyebrow,.sessionLabel{color:var(--light)}
+.phaseList h3{margin:5px 0}
+.phaseList article:last-child{padding-bottom:0}
+.dayLabel{font-size:13px}
+.seg button:disabled{opacity:.68;cursor:default}
+.seg .icon{color:var(--light);width:15px;height:15px}
+.cycleResult summary{font-weight:650;cursor:pointer}
+.cycleResult .gcSummary{margin-top:12px}
+.weightNote{margin-top:0;font-size:13px}
+@media(min-width:521px){
+ @container(max-width:545px){
+  .reviewHero .primaryBtn{font-size:13px;padding-inline:12px;min-width:0;gap:10px}
+ }
+}
+@media(max-width:400px){
+ .roadmapBtn b{font-size:14px}
+ .roadmapBtn .between>span{gap:7px}
+ .cycleTag:before{margin-right:6px}
+ .cycleFoot,.cycleFoot .link{font-size:12px}
+ .step{min-width:0;height:41px}
+ .training h1{font-size:23px}
+ .steps{gap:5px}
+ .reviewHero .primaryBtn{font-size:13px}
+}
+@media(max-width:350px){
+ .cycleTag{font-size:12px}
+ .cycleFoot{gap:5px}
+ .cycleFoot .link{gap:3px}
+ .blockGuide{font-size:12px}
+ .training .setgrid{gap:5px}
+ .navrow .primaryBtn,.navrow .ghost{padding-inline:7px;gap:5px;font-size:12px}
+ .navrow .icon{width:16px}
+ .seg button{padding-inline:9px}
+}

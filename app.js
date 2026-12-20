@@ -55,7 +55,7 @@ function migrate(raw){
   !Object.values(raw.hist).every(a=>Array.isArray(a)&&a.every(x=>isObj(x)&&validDate(x.d)&&Array.isArray(x.sets)&&x.sets.every(isObj)))||
   raw.chs.some(x=>!Number.isFinite(x.v)||x.v<=0)||!Number.isFinite(raw.savedAt??0)||(raw.gymVersion||0)>2))throw Error('Invalid backup');
  const s=raw||{}, old=!s.gymVersion, unit=s.unit==='kg'?'kg':'lb';
- const data={gymVersion:2,unit,rest:s.rest!==false,savedAt:s.savedAt||0,
+ const data={gymVersion:2,plan:planData(s),unit,rest:s.rest!==false,savedAt:s.savedAt||0,
    hist:s.hist||{},sessions:s.sessions||[],chs:s.chs||[],bw:s.bw||[],setups:isObj(s.setups)?s.setups:{},
    equip:equipment(old?{}:s.equip),dbmax:Math.max(0,Number(s.dbmax)||0),last:s.last==='A'||s.last==='B'?s.last:null,
    draft:old?null:s.draft||null,legacyDraft:old?s.draft||null:s.legacyDraft||null,
@@ -82,12 +82,12 @@ try{
  S=migrate(raw);
  if(!profile&&raw&&!raw.gymVersion&&!localStorage.getItem(BEFORE))localStorage.setItem(BEFORE,old)
 }catch{blocked=true;S??=migrate()}
-let page='train',day=S.last==='A'?'B':'A',active=false,club='Driver',historyTab='Workouts',lift='',timer=null;
+let page='train',day=preferredDay(),active=false,club='Driver',historyTab='Workouts',lift='',timer=null;
 const handlers={get:()=>S,validate:migrate,apply(raw){
  const next=migrate(raw);
  if(blocked)return false;
  if(!profile)localStorage.setItem(LS,JSON.stringify(next));
- S=next;storeIssue=false;active=false;day=S.last==='A'?'B':'A';stopTimer();
+ S=next;storeIssue=false;active=false;day=preferredDay();stopTimer();
  if(modal.open&&sheet!=='cloud')close();
  render();toast('Loaded your cloud save');return true
 },notify:updateStatus};
@@ -123,25 +123,32 @@ function heroPattern(){
  return `<svg class="contours" viewBox="0 0 690 334" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`
 }
 function home(){
- const d=S.draft,eq=d?.eq||S.equip,code=d?.day||day,ids=d?d.items.map(x=>x.id):routine(day,eq);
- const sets=d?total(d):ids.reduce((n,id)=>n+moves[id].sets,0);
+ const c=cycleState();
+ if(!S.draft&&c.stage==='review')return cycleReview(c);
+ if(!S.draft&&c.done.includes(day))day=preferredDay();
+ const d=S.draft,eq=d?.eq||S.equip,code=d?.day||day,ids=d?d.items.map(x=>x.id):planIds(day,eq,c);
+ const legacy=d&&!matchesWeek(d,c);
+ const sets=d?total(d):ids.reduce((n,id)=>n+prescribed(id).sets,0);
  const detail=d?`${numDone(d)} of ${sets} sets logged`:`${sets} sets`;
  return `<div class="dashboard"><div class="primary stack">
  <section class="hero">${heroPattern()}<img class="emblem" src="fitness.webp" alt="RatLab Fitness">
- <div class="heroBody"><div class="eyebrow"><i class="stripes"></i> ${d?'In progress':'Speed training'} &nbsp; / &nbsp; ${code}</div>
- <h1>Golf<br>Strength</h1>
+ <div class="heroBody"><div class="eyebrow"><i class="stripes"></i> ${d?'In progress':c.stage==='recovery'?'Easy session':'Speed training'} &nbsp; / &nbsp; ${code}</div>
+ <h1>${c.stage==='recovery'?'Active<br>recovery':c.block===2?'Golf<br>Power':'Golf<br>Strength'}</h1>
  <div class="meta">${icon('train')}${ids.length} exercises <b>·</b> ${detail}</div>
  ${btn('start',(d?'Resume workout':'Start workout')+icon('go'),'','primaryBtn')}
  </div></section>
+ ${legacy?'<div class="callout">You started this workout before the new plan. Finish it to save your sets. Your 12 weeks start with the next workout.</div>':phaseBar(c)}
  <section class="panel">
- ${sectionTitle(d?'In progress':'Workout plan',d?btn('discard','Discard','','link muted'):seg('day',['A','B'],code))}
+ ${sectionTitle(d?'In progress':'Workout plan',d?btn('discard','Discard','','link muted'):dayPicker(c,code))}
+ ${legacy?'':`<div class="blockGuide">${blocks[c.block].guide}</div>`}
  <div class="plan">${ids.map((id,i)=>{
-   const m=moves[id],comp=d?.items[i].sets.every(s=>s.done);
+   const m=prescribed(id),comp=d?.items[i].sets.every(s=>s.done);
    return btn('details',`<span class="index">${comp?icon('check'):two(i+1)}</span><span class="grow">${m.name}<small>${m.mode==='bb'?'Barbell':m.mode==='db'?'Dumbbells':m.mode==='ball'?'Medicine ball':'Bodyweight'} · ${m.group}</small></span><span class="dose">${dose(m)}</span>${icon('next')}`,id,'exercise')
  }).join('')}</div>
+ ${!d&&!eq.medball&&c.stage==='train'?btn('noJump',skipJump?'Add jumps back':'No landing space? Skip jumps','','link jumpChoice'):''}
  ${btn('research',icon('book')+`<span>Adapted workout · View research</span>`+icon('next'),'','evidence')}
  </section>
- </div><aside class="stack">${equipmentCard(true)}${speedCard()}${S.legacyDraft?legacyCard():''}</aside></div>`
+ </div><aside class="stack">${checkCard()}${equipmentCard(true)}${speedCard()}${S.legacyDraft?legacyCard():''}</aside></div>`
 }
 function equipmentCard(brief=false){
  const e=S.equip;
@@ -172,12 +179,12 @@ function evidenceCards(id){
  }).join('')
 }
 function details(id){
- const m=moves[id];
+ const m=prescribed(id);
  popup(m.name,`<div class="eyebrow">${dose(m)} · Rest ${clock(m.rest)}</div><p>${m.cue}</p>
  <h3>Why it’s here</h3><p>These programs included this movement and improved clubhead speed. Each study tested a full program. The effect of this movement alone is unknown.</p>${evidenceCards(id)}`)
 }
 function research(){
- const ids=S.draft?S.draft.items.map(x=>x.id):routine(day,S.equip);
+ const ids=S.draft?S.draft.items.map(x=>x.id):planIds(day,S.equip);
  popup('The research',`<p>Every movement appears in at least two separate programs that increased measured clubhead speed. Tap a movement for the studies and the exercise tables.</p>
  <p>The RatLab sessions are adaptations. The exact sequence, reps, loads and rest periods have not been tested together. Individual results vary.</p>
  <div>${ids.map(id=>btn('details',moves[id].name+icon('next'),id,'wideLink')).join('')}</div>
@@ -190,31 +197,25 @@ const keyFor=m=>m.old||m.name;
 const convert=(n,from,to)=>from===to?+n:round(+n*(to==='kg'?0.45359237:2.20462262));
 function previous(m){return S.hist[keyFor(m)]?.at(-1)}
 function suggestion(m){
- const last=previous(m);
- if(!last||!loadMode(m)||!last.sets.length)return '';
- const loads=last.sets.map(s=>convert(s.w,last.unit||S.originalUnit,S.unit));
- let w=Math.min(...loads);
- if(!Number.isFinite(w)||w<=0)return '';
- if(m.mode!=='ball'&&last.eff==='easy'&&last.sets.length>=m.sets&&last.sets.every(s=>s.r>=m.reps))
-   w+=S.unit==='kg'?(m.mode==='bb'?2.5:1):(m.mode==='bb'?5:2.5);
- if(m.mode==='db'&&S.dbmax)w=Math.min(w,S.dbmax);
- return round(w)
+ return planLoad(m,cycleState(),S.hist[keyFor(m)],S.unit,S.originalUnit,S.dbmax)
 }
 function start(){
  if(!S.draft){
-   const items=routine(day,S.equip).map(id=>{
-     const m=moves[id],w=suggestion(m);
-     return {id,eff:'',sets:Array.from({length:m.sets},()=>({w,r:m.reps,done:false}))}
+   const c=cycleState();
+   if(c.stage==='review'||c.done.includes(day))return;
+   const items=planIds(day,S.equip,c).map(id=>{
+     const m=prescription(id,c),w=suggestion(m);
+     return {id,eff:'',target:m.reps,rest:m.rest,sets:Array.from({length:m.sets},()=>({w,r:m.reps,done:false}))}
    });
    if(!items.length)return toast('No eligible exercises for this setup.');
-   S.draft={day,eq:equipment(S.equip),unit:S.unit,items,pos:0,started:Date.now()};
+   S.draft={...stamp(c),day,eq:equipment(S.equip),unit:S.unit,items,pos:0,started:Date.now(),skippedJump:skipJump&&!S.equip.medball};skipJump=false;
    save()
  }
  active=true;render();scrollTo(0,0)
 }
 function setOK(m,r){return Number.isInteger(+r.r)&&+r.r>0&&+r.r<=999&&(!loadMode(m)||(Number.isFinite(+r.w)&&+r.w>0&&+r.w<3000))}
 function workout(){
- const d=S.draft,x=d.items[d.pos],m=moves[x.id],weighted=loadMode(m),p=previous(m);
+ const d=S.draft,x=d.items[d.pos],m=prescribed(x.id),weighted=loadMode(m),p=previous(m);
  const pos=d.pos,done=numDone(d),count=total(d),last=pos===d.items.length-1;
  const guide=m.mode==='db'?'Weight per hand':m.mode==='bb'?'Total weight with bar':m.mode==='ball'?'Ball weight':'Bodyweight';
  return `<section class="narrow stack">
@@ -224,6 +225,8 @@ function workout(){
  <div class="between"><span class="eyebrow">${m.group} · ${dose(m)}</span>${small('details','book','Sources and instructions',x.id)}</div>
  <h1>${m.name}</h1>
  <p>${m.cue}</p>
+ ${['jump','toss'].includes(x.id)&&d.stage&&!x.sets.every(r=>r.done)?btn('skipPower',x.id==='jump'?'Skip remaining jumps':'Skip remaining throws','','ghost'):''}
+ ${weighted&&d.stage?`<small class="weightNote">${d.stage==='recovery'?'Keep it easy. Use less weight than usual.':d.week>=9?'Use a lighter load. Lift fast with control. Stop if reps slow down.':m.mode==='ball'?'Choose a light ball you can throw quickly.':'Adjust the suggestion to suit the weights available. Leave a couple of reps in reserve.'}</small>`:''}
  <div class="callout">${guide}${m.each?' · Log each side equally':''}${p?`<small>Last time &nbsp; ${setsText(p)}</small>`:weighted?'<small>Choose a comfortable load. Leave a couple of reps in reserve.</small>':''}</div>
  <div class="setgrid ${weighted?'loaded':''}">
  <small>Set</small>${weighted?`<small>${d.unit}</small>`:''}<small>${m.mode==='time'?'Seconds':'Reps'}</small><small>Done</small>
@@ -238,7 +241,7 @@ function workout(){
 }
 function entryField(j,r,field,label){return `<input aria-label="Set ${j+1} ${label}" type="number" min="${field==='w'?0.01:1}" step="${field==='w'?'any':'1'}" inputmode="${field==='w'?'decimal':'numeric'}" data-set="${j}" data-field="${field}" value="${esc(r[field])}" placeholder="0" ${r.done?'readonly':''}>`}
 function toggleSet(j){
- const d=S.draft,x=d.items[d.pos],m=moves[x.id],r=x.sets[j];
+ const d=S.draft,x=d.items[d.pos],m=prescribed(x.id),r=x.sets[j];
  if(!r.done&&!setOK(m,r)){toast('Enter a valid '+(loadMode(m)?'weight and ':'')+(m.mode==='time'?'hold time.':'rep count.'));return}
  r.done=!r.done;
  if(r.done&&loadMode(m)){
@@ -251,19 +254,23 @@ function toggleSet(j){
 function finish(){
  const d=S.draft,n=numDone(d);
  if(!n)return toast('Check off a set before finishing.');
- if(n<total(d)&&!confirm(`Save ${n} completed sets and leave out the unfinished sets?`))return;
+ const c=cycleState(),tracked=matchesWeek(d,c),credit=tracked&&n===total(d);
+ if(n<total(d)&&!confirm(`Save ${n} completed sets and end this workout?${tracked?' A partial session stays in History and does not advance your week.':''}`))return;
  const date=today(),key=crypto.randomUUID(),summary=[];
  for(const item of d.items){
    const m=moves[item.id],sets=item.sets.filter(r=>r.done).map(r=>({w:+r.w||0,r:+r.r}));
    if(!sets.length)continue;
-   const rec={d:date,unit:d.unit,eff:item.eff,sets,key,id:item.id};
+   const rec={d:date,unit:d.unit,eff:item.eff,sets,key,id:item.id,
+     ...(tracked?{...stamp(c),targetSets:item.sets.length,targetReps:item.target,complete:sets.length===item.sets.length}:{})};
    (S.hist[keyFor(m)]??=[]).push(rec);summary.push(rec)
  }
- S.sessions.push({d:date,w:d.day,n:summary.length,key,equip:equipment(d.eq),count:n});
- S.last=d.day;day=S.last==='A'?'B':'A';S.draft=null;active=false;stopTimer();save();jump('train');
+ S.sessions.push({d:date,w:d.day,n:summary.length,key,equip:equipment(d.eq),count:n,
+   ...(tracked?{...stamp(c),credit,skippedJump:!!d.skippedJump,skippedThrow:!!d.skippedThrow}:{})});
+ S.last=d.day;S.draft=null;active=false;stopTimer();day=tracked&&!credit?d.day:preferredDay();save();jump('train');
+ const next=cycleState();
  popup('Workout saved',`<div class="eyebrow">Workout ${d.day} · ${n} sets</div>
  <div>${summary.map(r=>`<div class="line"><b>${moves[r.id].name}</b><small>${setsText(r)}</small></div>`).join('')}</div>
- <p>Next up is workout ${day}. Leave a recovery day between sessions.</p>${btn('close','Done','','primaryBtn')}`)
+ <p>${next.stage==='review'?(next.recovered?'Recovery complete. Your next cycle is ready.':'All 24 workouts are complete. Review your driver results before the next cycle.'):tracked&&!credit?'Saved as a partial workout. Your place in the plan is unchanged.':`Next up is ${next.stage==='recovery'?'recovery':'week '+next.week}, workout ${day}. Leave a full day between sessions.`}</p>${btn('close',next.stage==='review'?'Review cycle':'Done','','primaryBtn')}`)
 }
 function stopTimer(){clearInterval(timer?.interval);timer=null;$('#timer').hidden=true}
 function startTimer(seconds){timer={end:Date.now()+seconds*1000,interval:setInterval(tick,500)};tick()}
@@ -304,7 +311,7 @@ function historyScreen(){
  if(tab==='Workouts'){
    content=S.sessions.slice().reverse().map(x=>{
      const recs=x.key?Object.entries(S.hist).flatMap(([k,v])=>v.filter(y=>y.key===x.key).map(y=>[k,y])):[];
-     return `<details class="line"><summary><b>Workout ${esc(x.w)}</b><small>${dateLabel(x.d)} · ${esc(x.n)} exercises${x.count?' · '+esc(x.count)+' sets':''}</small></summary>
+     return `<details class="line"><summary><b>Workout ${esc(x.w)}</b>${sessionLabel(x)?`<small class="sessionLabel">${sessionLabel(x)}</small>`:''}<small>${dateLabel(x.d)} · ${esc(x.n)} exercises${x.count?' · '+esc(x.count)+' sets':''}</small></summary>
      ${recs.length?recs.map(([k,y])=>`<p>${esc(moves[y.id]?.name||k)}<small>${setsText(y)}</small></p>`).join(''):'<p>Earlier records are listed under Lifts by date.</p>'}</details>`
    }).join('')||'<p>Your completed workouts will appear here.</p>'
  }else if(tab==='Lifts'){
@@ -313,16 +320,16 @@ function historyScreen(){
  }else{
    content=`<form id="body"><label>Body weight (${S.unit})</label><div class="row"><input type="number" min="1" max="1500" step="any" inputmode="decimal" name="weight" aria-label="Body weight" required><button class="ghost">Log</button></div></form>${S.bw.slice().reverse().map((x,i)=>`<div class="line between">${dateLabel(x.d)}<b>${esc(x.v)} ${esc(x.unit||S.originalUnit)}</b>${small('deleteWeight','trash','Remove weight',S.bw.length-1-i)}</div>`).join('')}`
  }
- return `<div class="narrow stack"><section class="panel">${sectionTitle('Training history')}<div class="stack inset">${seg('history',['Workouts','Lifts','Weight'],tab)}<div>${content}</div></div></section>${S.legacyDraft?legacyCard():''}</div>`
+ return `<div class="narrow stack"><section class="panel">${sectionTitle('Training history')}<div class="stack inset">${seg('history',['Workouts','Lifts','Weight'],tab)}${tab==='Workouts'?cycleHistory():''}<div>${content}</div></div></section>${S.legacyDraft?legacyCard():''}</div>`
 }
 function showSettings(){
  popup('Settings',`<div class="between"><b>Weight units</b>${seg('unit',units,S.unit)}</div>
  ${toggle('rest','','Rest timer',S.rest,'Starts after each checked set.')}
  ${btn('cloud','Cloud save '+icon('next'),'','wideLink')}
- <div><h3>Weight suggestions</h3><p>Complete every target set and mark the lift Easy to get a small increase next time. Otherwise it keeps the lightest weight you logged last time. Adjust to the weights available.</p></div>
+ <div><h3>Weight suggestions</h3><p>During Foundation and Strength, finish every target rep and mark a lift Easy to get a small increase within that phase. Hard sets and the start of Power lower the suggestion. Recovery uses lighter weights and never replaces your normal training loads. Adjust for your equipment and how you feel.</p></div>
  <h3>Backups</h3><div class="row">${btn('backup',icon('export')+' Export')}${btn('restore','Import')}</div>
  ${hasOld()?btn('oldBackup','Export original v1 backup','','link'):''}
- <small>RatLab Gym 2.2 · Backups contain your training data.</small>`,'settings')
+ <small>RatLab Gym 2.3 · Backups contain your training data.</small>`,'settings')
 }
 function hasOld(){if(profile)return false;try{return !!localStorage.getItem(BEFORE)}catch{return false}}
 function backup(data,name='gym'){
@@ -398,6 +405,8 @@ async function signIn(form,fields){
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button[data-a]');if(!b)return;
  const {a,k}=b.dataset;
+ if(a.startsWith('test'))return checkClick(a,k);
+ if(['roadmap','noJump','skipPower','recovery','nextCycle'].includes(a))return planAction(a);
  if(a.startsWith('chs'))return speedClick(a,k);
  switch(a){
  case 'page':close();jump(k);break;
@@ -405,7 +414,7 @@ document.addEventListener('click',ev=>{
  case 'settings':showSettings();break;
  case 'research':research();break;
  case 'details':details(k);break;
- case 'day':day=k;render();break;
+ case 'day':if(!cycleState().done.includes(k)){day=k;render()}break;
  case 'switch':S.equip[k]=!S.equip[k];save();render();break;
  case 'saveSetup':popup('Save this setup','<form id="savePreset" class="stack"><label>Setup name<input name="gym" placeholder="Setup name" required maxlength="45"></label><button class="primaryBtn">Save setup</button></form>');break;
  case 'loadSetup':{
@@ -470,7 +479,7 @@ document.addEventListener('change',async ev=>{
    const next=migrate(raw);
    if(!confirm(`Restore ${next.sessions.length} workouts and ${next.chs.length} speed entries? This replaces local data${sync.status().connected?' and syncs to the cloud':''}.`))return;
    if(!profile)localStorage.setItem('speedgym.beforeImport',JSON.stringify(S));
-   blocked=false;S=next;day=S.last==='A'?'B':'A';stopTimer();close();save();jump('train');toast('Backup restored')
+   blocked=false;S=next;day=preferredDay();stopTimer();close();save();jump('train');toast('Backup restored')
  }catch{toast('Check the backup format and available storage.')}
 });
 window.addEventListener('storage',e=>{
@@ -479,7 +488,7 @@ window.addEventListener('storage',e=>{
   const incoming=migrate(parseJSON(e.newValue));
   if(incoming.savedAt<=S.savedAt)return;
   S=incoming;if(!S.draft){active=false;stopTimer()}
-  day=S.last==='A'?'B':'A';render()
+  day=preferredDay();render()
  }catch{toast('Could not read the update from another tab.')}
 });
 render();

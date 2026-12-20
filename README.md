@@ -6,7 +6,17 @@
 
 Start with dumbbells and a bench. The four switches control barbell work, rack squats, deadlifts and medicine ball throws. Squats require the rack and a barbell. Romanian deadlifts require the barbell and explicit permission for deadlifts. Enable throws only where throwing is allowed. Equipment changes apply to the next workout when a session is already in progress.
 
-Choose A or B. The app suggests the other session after you finish. Check off sets and use the book icon to view the exercise instructions, papers and program tables. A set only counts when checked. Weight is per hand for dumbbells, total for a barbell. Easy full sessions suggest a small increase on that lift. Enter actual weights and reps for each set.
+The default A and B sessions each have six movements. Both include standing broad jumps, lunges, glute bridges and rows. A includes bench presses and front planks. B includes shoulder presses and side planks. The equipment switches substitute movements within the session. Skip jumps or throws if you lack a safe space. The remaining five exercises still count toward the plan.
+
+## The 12 week cycle
+
+Open the week tracker on Train to see all three phases. Complete one A and one B each week in either order with a full day off between them. The plan advances after you complete both. Travel or missed days leave your place unchanged. Leave a workout open to resume unfinished sets. Choosing Finish early saves the completed sets in History and leaves that workout to repeat. Workouts started before the cycle update retain their previous targets and count only in History.
+
+Weeks 1 through 4 focus on foundation, weeks 5 through 8 on strength and weeks 9 through 12 on power. Use the book icon to view the exercise instructions, papers and program tables. Enter your actual weights and reps. Weight is per hand for dumbbells and total for a barbell. A set only counts when checked. In the first two phases, meeting every rep target and marking a lift Easy suggests a small increase within the phase. Hard effort and the transition to Power lower the suggestion. Keep weights within your limits.
+
+Use **GC3 test** each week to enter five consecutive driver clubhead speeds manually. The app compares weekly averages in mph. Open weekly history to correct a test or enter an earlier recorded week before closing the cycle. Other speed logs stay separate from this comparison.
+
+After 24 workouts, review the first and last available weekly averages. The app flags a missing baseline or final test. Choose a recovery week with two lighter sessions and no jumps or throws, or start a new cycle when ready. The next cycle repeats the three phases with a fresh baseline. Its weight suggestions use prior training loads and ignore recovery loads. Previous results stay in History, and individual swings remain in Speed.
 
 Use Speed to enter clubhead speed from your monitor in mph. Each club has its own baseline, average, peak, trend and target. Earlier readings without club names stay separate. Compare similar sets of swings from the same device, club and intent.
 
@@ -14,7 +24,7 @@ Use Speed to enter clubhead speed from your monitor in mph. Each club has its ow
 
 Every prescribed movement must appear in at least two distinct training studies reporting an improvement in measured clubhead speed. Correlations, distance alone and anecdotes do not qualify. See [program.js](program.js) for the study links, exercise table locations, population limitations and exact pairings. A study counts once even when the abstract and full text have separate links.
 
-The sessions adapt components of published programs. No study establishes that this exact schedule, the automatic load suggestions or any one of the included exercises will increase your personal speed. Several studies involved small samples or juniors. The [2026 review](https://pubmed.ncbi.nlm.nih.gov/42658467/) rated the certainty of the controlled evidence low.
+The sessions adapt components of published programs. The studies do not establish that six exercises outperform four, that any individual movement will raise your speed or that this specific schedule, progression and recovery week will do so. Several studies involved small samples or juniors. The [2026 review](https://pubmed.ncbi.nlm.nih.gov/42658467/) rated the certainty of the controlled evidence low.
 
 ## Progress
 

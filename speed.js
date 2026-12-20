@@ -89,9 +89,10 @@ function speedScreen() {
         ${!legacy && S.chs.some(e=>chsName(e)==='Unspecified')?btn('chsClub','View earlier untagged speeds '+icon('next'),'Unspecified','wideLink'):''}
       </div>
     </section>
+    ${club==='Driver'?checkCard():''}
     ${last ? `<section class="panel">${sectionTitle('Speed history',`<span class="subtitle">${rows.length} session${rows.length===1?'':'s'}</span>`)}
       <div class="inset">${rows.slice().reverse().map(r=>`<div class="between line chsHistory"><div class="grow">
-        <strong>${dateLabel(r.d)}</strong>
+        <strong>${dateLabel(r.d)}</strong>${S.chs[r.index].test&&S.chs[r.index].src==='GC3'?`<small>GC3 · Cycle ${esc(S.chs[r.index].cycle)} · Week ${esc(S.chs[r.index].week)}</small>`:''}
         <p>${chsFmt(r.avg)} avg · ${chsFmt(r.peak)} peak · mph</p>
         ${r.swings.length>1?`<details><summary>${r.swings.length} swings</summary><p>${r.swings.map(chsFmt).join(' · ')}</p></details>`:''}
         </div>${small('chsDelete','trash','Remove speed session from '+dateLabel(r.d),r.index)}</div>`).join('')}</div></section>` : ''}

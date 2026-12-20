@@ -104,9 +104,30 @@ async function verify(){
       assert.equal(requests,1);assert.deepEqual(saved(first),[91.5]);assert.equal(users.get(first).data.equip.medball,true);
       await addSpeed(104.8);await status('ok');await p.reload();await status('ok');
       assert.deepEqual(saved(first),[91.5,104.8]);assert.deepEqual(await speeds(),saved(first));
+      await act('testLog');
+      for(let i=0;i<5;i++)await p.locator('#testForm input[name=speed]').nth(i).fill(String(98+i));
+      await click('#testForm button.primaryBtn');
+      await act('start');
+      await p.evaluate(()=>{
+        const draft=S.draft;
+        for(const [i,item] of draft.items.entries()){
+          document.querySelector('.step[data-k="'+i+'"]').click();
+          const load=document.querySelector('[data-field=w]');
+          if(load){
+            load.value=item.id==='toss'?'6':'20';
+            load.dispatchEvent(new Event('input',{bubbles:true}));
+          }
+          for(const j of item.sets.keys()) document.querySelector('[data-a=done][data-k="'+j+'"]').click();
+        }
+      });
+      await act('finish');await act('close');await status('ok');
+      assert.equal(users.get(first).data.sessions[0].credit,true);
+      assert.equal(users.get(first).data.sessions[0].n,6);
       console.log('Invalid code blocked, guest opt in, account sync and reload passed');
       await logout();assert.deepEqual(exits,[first]);
+      assert.equal(await p.evaluate(()=>cycleState().count),0);
       await signIn(second,false);assert.equal(requests,2);assert.deepEqual(await speeds(),[]);
+      assert.equal(await p.evaluate(()=>cycleState().count),0);
       assert.equal(users.get(second).revision,0);assert.equal(await p.evaluate(()=>S.equip.medball),false);
       await addSpeed(84.3);await status('ok');assert.deepEqual(saved(second),[84.3]);
       console.log('Logout returns guest data only, second account can decline guest copy');
@@ -129,7 +150,9 @@ async function verify(){
       assert.deepEqual(await speeds(),saved(second));assert.equal(puts.length,count);
       await act('close');await logout();
       await signIn(first,false);
-      assert.equal(requests,2);assert.deepEqual(await speeds(),[91.5,104.8]);await logout();
+      assert.equal(requests,2);assert.deepEqual(await speeds(),[91.5,104.8,100]);
+      assert.deepEqual(await p.evaluate(()=>[cycleState().count,day,cycleChecks(1)[0].v]),[1,'B',100]);
+      await logout();
       assert.deepEqual(exits,[first,second,first]);assert.equal(sessions.size,0);
       assert.deepEqual(errors,[]);
       console.log('Conflict did not overwrite either copy, account isolation and repeat sign in passed');

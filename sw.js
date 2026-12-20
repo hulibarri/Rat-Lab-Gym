@@ -1,5 +1,5 @@
-const cacheName = 'ratlab-gym-v2-3';
-const assets = ['./','index.html','app.js','accounts.js','speed.css','speed.js','sync.js','program.js','gym.css','manifest.webmanifest','fitness.webp','icon-180.png','icon-192.png','icon-512.png','archivo.woff','inter.woff'];
+const cacheName = 'ratlab-gym-v2-4';
+const assets = ['./','index.html','app.js','accounts.js','speed.css','speed.js','sync.js','program.js','cycle.js','cycle.css','checks.js','checks.css','gym.css','manifest.webmanifest','fitness.webp','icon-180.png','icon-192.png','icon-512.png','archivo.woff','inter.woff'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache = await caches.open(cacheName);
   await cache.addAll(assets.map(path=>new Request(path,{cache:'reload'})));

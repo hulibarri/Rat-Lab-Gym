@@ -14,6 +14,7 @@ function app() {
   return vm.runInNewContext(source + '\n({studies,moves,gear,qualifies,eligible,routine,loadMode,dose})');
 }
 const studiesFor = {
+  jump: ['bliss','shaw'],
   lunge: ['weston','shaw'],
   bridge: ['shaw','thompson','weston'],
   bench: ['doan','oranchuk'],
@@ -30,12 +31,12 @@ const gates = ['barbell','rack','deadlifts','medball'];
 const combinations = Array.from({length: 16}, (_, mask) =>
   Object.fromEntries(gates.map((name,i) => [name, !!(mask & (1 << i))])));
 const days = ['A','B'];
-function expected(day, eq, valid = () => true) {
+function expected(day, eq, noJump = false, valid = () => true) {
   const pick = (...options) => options.find(id => id && valid(id));
   return [
-    eq.medball && 'toss',
-    pick(eq.barbell && eq.rack && 'squat',day === 'A' ? 'lunge' : 'bridge'),
-    eq.barbell && eq.deadlifts && 'rdl',
+    pick(eq.medball && 'toss',!noJump && 'jump'),
+    pick(eq.barbell && eq.rack && 'squat','lunge'),
+    pick(eq.barbell && eq.deadlifts && 'rdl','bridge'),
     day === 'A' ? 'bench' : 'shoulder',
     pick(eq.barbell && 'bent','row'),
     day === 'A' ? 'plank' : 'side'
@@ -73,8 +74,12 @@ test('unknown IDs, inherited IDs, absent sources and duplicate links cannot qual
   }
   studies.copy = [...studies.doan];
   studies.copy[3] = 'https://example.org/different-full-text';
+  studies.anchor = [...studies.doan];
+  studies.anchor[2] += '#methods';
+  studies.empty = [];
   for (const refs of [undefined, {}, {doan:'x'}, {doan:'x', unknown:'x'},
-    {constructor:'x', toString:'x'}, {doan:'x', copy:'x'}]) {
+    {constructor:'x', toString:'x'}, {doan:'x', copy:'x'}, {doan:'x', anchor:'x'},
+    {doan:'x', empty:'x'}, {doan:'x', shaw:' '}, {doan:'x', shaw:null}]) {
     assert.equal(qualifies({refs}), false);
   }
   assert.equal(qualifies(undefined), false);
@@ -90,7 +95,20 @@ test('both default sessions use only bodyweight, dumbbells and adjustable bench'
   }
 });
 
-test('four independent equipment flags cover every movement across 32 session variants', () => {
+test('jump uses a bodyweight dose shared by both programs and gives landing guidance', () => {
+  const { moves, studies, dose, loadMode } = app();
+  assert.equal(dose(moves.jump), '3 × 5');
+  assert.equal(loadMode(moves.jump), false);
+  assert.match(moves.jump.cue, /land softly on both feet/i);
+  assert.match(moves.jump.cue, /skip/i);
+  for (const id of ['bliss','shaw']) {
+    assert.match(studies[id][1], /junior/);
+    assert.match(moves.jump.refs[id], /3 × 5/);
+  }
+  assert.match(studies.bliss[1], /5 iron/);
+});
+
+test('four independent equipment flags and skipping jumps cover all 64 session variants', () => {
   const { gear, moves, eligible, routine } = app();
   assert.deepEqual(Object.keys(gear).sort(), [...gates].sort());
   const seen = new Set();
@@ -100,9 +118,11 @@ test('four independent equipment flags cover every movement across 32 session va
       bent:eq.barbell, toss:eq.medball
     };
     for (const id of Object.keys(moves)) assert.equal(eligible(id,eq), allowed[id] ?? true, id);
-    for (const day of days) {
-      const ids = [...routine(day, eq)];
-      assert.deepEqual(ids, expected(day, eq), day + JSON.stringify(eq));
+    for (const day of days) for (const noJump of [false, true]) {
+      const ids = [...routine(day, eq, noJump)];
+      assert.deepEqual(ids, expected(day, eq, noJump), JSON.stringify({day,eq,noJump}));
+      if (!noJump) assert.deepEqual([...routine(day, eq)], ids);
+      assert.equal(ids.length, noJump && !eq.medball ? 5 : 6);
       assert.equal(ids.length, new Set(ids).size);
       ids.forEach(id => seen.add(id));
     }
@@ -124,9 +144,9 @@ test('withdrawing any study removes unsupported moves, including equipment subst
     delete studies[lost];
     const valid = id => studiesFor[id].filter(ref => ref !== lost).length >= 2;
     for (const id of Object.keys(moves)) assert.equal(qualifies(moves[id]), valid(id), lost + ' ' + id);
-    for (const eq of combinations) for (const day of days) {
-      assert.deepEqual([...routine(day,eq)], expected(day,eq,valid),
-        'Missing ' + lost + ', session ' + day + ', ' + JSON.stringify(eq));
+    for (const eq of combinations) for (const day of days) for (const noJump of [false,true]) {
+      assert.deepEqual([...routine(day,eq,noJump)], expected(day,eq,noJump,valid),
+        JSON.stringify({lost,day,eq,noJump}));
     }
   }
 });
@@ -134,8 +154,8 @@ test('withdrawing any study removes unsupported moves, including equipment subst
 test('no eligible studies leaves the routine empty in every gym', () => {
   const { studies, routine } = app();
   for (const id of Object.keys(studies)) delete studies[id];
-  for (const eq of combinations) for (const day of days) {
-    assert.deepEqual([...routine(day,eq)], []);
+  for (const eq of combinations) for (const day of days) for (const noJump of [false,true]) {
+    assert.deepEqual([...routine(day,eq,noJump)], []);
   }
 });
 
