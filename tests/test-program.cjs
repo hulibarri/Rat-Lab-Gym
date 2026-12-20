@@ -11,7 +11,7 @@ const path = ['../program.js', './program.js', './gym/program.js']
 const source = readFileSync(path, 'utf8');
 function app() {
   // A fresh context isolates tests that deliberately remove studies or movements.
-  return vm.runInNewContext(source + '\n({studies,moves,gear,qualifies,eligible,routine,loadMode,dose,setupName})');
+  return vm.runInNewContext(source + '\n({studies,moves,gear,qualifies,eligible,routine,loadMode,dose})');
 }
 const studiesFor = {
   lunge: ['weston','shaw'],
@@ -80,9 +80,8 @@ test('unknown IDs, inherited IDs, absent sources and duplicate links cannot qual
   assert.equal(qualifies(undefined), false);
 });
 
-test('both hotel sessions use only bodyweight, dumbbells and adjustable bench', () => {
-  const { moves, routine, setupName } = app();
-  assert.equal(setupName({}), 'Hotel gym');
+test('both default sessions use only bodyweight, dumbbells and adjustable bench', () => {
+  const { moves, routine } = app();
   for (const day of days) {
     const ids = [...routine(day, {})];
     assert.deepEqual(ids, expected(day, {}));
@@ -92,13 +91,10 @@ test('both hotel sessions use only bodyweight, dumbbells and adjustable bench', 
 });
 
 test('four independent equipment flags cover every movement across 32 session variants', () => {
-  const { gear, moves, eligible, routine, setupName } = app();
+  const { gear, moves, eligible, routine } = app();
   assert.deepEqual(Object.keys(gear).sort(), [...gates].sort());
   const seen = new Set();
   for (const eq of combinations) {
-    const type = Object.values(eq).every(Boolean) ? 'Full gym' :
-      Object.values(eq).some(Boolean) ? 'Custom gym' : 'Hotel gym';
-    assert.equal(setupName(eq), type);
     const allowed = {
       squat:eq.barbell && eq.rack, rdl:eq.barbell && eq.deadlifts,
       bent:eq.barbell, toss:eq.medball

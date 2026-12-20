@@ -69,8 +69,3 @@ function routine(day,eq) {
 }
 function loadMode(m){return ['db','bb','ball'].includes(m.mode)}
 function dose(m){return `${m.sets} × ${m.reps}${m.mode==='time'?' sec':''}${m.each?' / side':''}`}
-function setupName(eq){
-  if(Object.keys(gear).every(k=>eq[k]))return 'Full gym';
-  return Object.keys(gear).some(k=>eq[k])?'Custom gym':'Hotel gym';
-}
-

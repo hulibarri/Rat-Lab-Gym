@@ -1,8 +1,9 @@
-const cacheName = 'ratlab-gym-v2-1';
+const cacheName = 'ratlab-gym-v2-2';
 const assets = ['./','index.html','app.js','speed.css','speed.js','sync.js','program.js','gym.css','manifest.webmanifest','fitness.webp','icon-180.png','icon-192.png','icon-512.png','archivo.woff','inter.woff'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache = await caches.open(cacheName);
   await cache.addAll(assets.map(path=>new Request(path,{cache:'reload'})));
+  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const name of await caches.keys())if(name.startsWith('ratlab-gym-') && name!==cacheName)await caches.delete(name);

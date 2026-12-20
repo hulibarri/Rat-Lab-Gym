@@ -115,14 +115,13 @@ function heroPattern(){
  return `<svg class="contours" viewBox="0 0 690 334" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`
 }
 function home(){
- const d=S.draft,eq=d?.eq||S.equip,code=d?.day||day,ids=d?d.items.map(x=>x.id):routine(day,eq),kind=setupName(eq);
+ const d=S.draft,eq=d?.eq||S.equip,code=d?.day||day,ids=d?d.items.map(x=>x.id):routine(day,eq);
  const sets=d?total(d):ids.reduce((n,id)=>n+moves[id].sets,0);
- const title=kind==='Hotel gym'?'Hotel':kind==='Full gym'?'Full gym':'Custom';
  const detail=d?`${numDone(d)} of ${sets} sets logged`:`${sets} sets`;
  return `<div class="dashboard"><div class="primary stack">
  <section class="hero">${heroPattern()}<img class="emblem" src="fitness.webp" alt="RatLab Fitness">
  <div class="heroBody"><div class="eyebrow"><i class="stripes"></i> ${d?'In progress':'Speed training'} &nbsp; / &nbsp; ${code}</div>
- <h1>${title}<br>Strength</h1>
+ <h1>Golf<br>Strength</h1>
  <div class="meta">${icon('train')}${ids.length} exercises <b>·</b> ${detail}</div>
  ${btn('start',(d?'Resume workout':'Start workout')+icon('go'),'','primaryBtn')}
  </div></section>
@@ -132,18 +131,17 @@ function home(){
    const m=moves[id],comp=d?.items[i].sets.every(s=>s.done);
    return btn('details',`<span class="index">${comp?icon('check'):two(i+1)}</span><span class="grow">${m.name}<small>${m.mode==='bb'?'Barbell':m.mode==='db'?'Dumbbells':m.mode==='ball'?'Medicine ball':'Bodyweight'} · ${m.group}</small></span><span class="dose">${dose(m)}</span>${icon('next')}`,id,'exercise')
  }).join('')}</div>
- ${btn('research',icon('book')+`<span>${title} adaptation · View research</span>`+icon('next'),'','evidence')}
+ ${btn('research',icon('book')+`<span>Adapted workout · View research</span>`+icon('next'),'','evidence')}
  </section>
  </div><aside class="stack">${equipmentCard(true)}${speedCard()}${S.legacyDraft?legacyCard():''}</aside></div>`
 }
 function equipmentCard(brief=false){
- const e=S.equip,kind=setupName(e);
+ const e=S.equip;
  const needs=!e.barbell&&(e.deadlifts||e.rack);
  return `<section class="panel setup">
  ${sectionTitle('Equipment',brief?small('page','gear','Manage equipment','gear'):btn('saveSetup','Save setup','','link'))}
  <div class="inset">
- ${seg('preset',['Hotel gym','Full gym'],kind)}
- <p class="subtitle">Dumbbells and adjustable bench included.</p>
+ <p class="subtitle">Dumbbells and an adjustable bench are always included.</p>
  ${props.map(k=>toggle('switch',k,gear[k][0],e[k],brief?'':gear[k][1],gear[k][2])).join('')}
  ${needs?'<p class="hint">Turn on Barbell to use the rack or add deadlifts.</p>':''}
  ${e.medball&&brief?'<p class="hint">Only throw in a clear, approved space.</p>':''}
@@ -253,7 +251,7 @@ function finish(){
    const rec={d:date,unit:d.unit,eff:item.eff,sets,key,id:item.id};
    (S.hist[keyFor(m)]??=[]).push(rec);summary.push(rec)
  }
- S.sessions.push({d:date,w:d.day,n:summary.length,key,setup:setupName(d.eq),count:n});
+ S.sessions.push({d:date,w:d.day,n:summary.length,key,equip:equipment(d.eq),count:n});
  S.last=d.day;day=S.last==='A'?'B':'A';S.draft=null;active=false;stopTimer();save();jump('train');
  popup('Workout saved',`<div class="eyebrow">Workout ${d.day} · ${n} sets</div>
  <div>${summary.map(r=>`<div class="line"><b>${moves[r.id].name}</b><small>${setsText(r)}</small></div>`).join('')}</div>
@@ -298,7 +296,7 @@ function historyScreen(){
  if(tab==='Workouts'){
    content=S.sessions.slice().reverse().map(x=>{
      const recs=x.key?Object.entries(S.hist).flatMap(([k,v])=>v.filter(y=>y.key===x.key).map(y=>[k,y])):[];
-     return `<details class="line"><summary><b>${x.setup?esc(x.setup)+' · ':''}Workout ${esc(x.w)}</b><small>${dateLabel(x.d)} · ${esc(x.n)} exercises${x.count?' · '+esc(x.count)+' sets':''}</small></summary>
+     return `<details class="line"><summary><b>Workout ${esc(x.w)}</b><small>${dateLabel(x.d)} · ${esc(x.n)} exercises${x.count?' · '+esc(x.count)+' sets':''}</small></summary>
      ${recs.length?recs.map(([k,y])=>`<p>${esc(moves[y.id]?.name||k)}<small>${setsText(y)}</small></p>`).join(''):'<p>Earlier records are listed under Lifts by date.</p>'}</details>`
    }).join('')||'<p>Your completed workouts will appear here.</p>'
  }else if(tab==='Lifts'){
@@ -316,7 +314,7 @@ function showSettings(){
  <div><h3>Weight suggestions</h3><p>Complete every target set and mark the lift Easy to get a small increase next time. Otherwise it keeps the lightest weight you logged last time. Adjust to the weights available.</p></div>
  <h3>Backups</h3><div class="row">${btn('backup',icon('export')+' Export')}${btn('restore','Import')}</div>
  ${hasOld()?btn('oldBackup','Export original v1 backup','','link'):''}
- <small>RatLab Gym 2.0 · Backup files exclude your save key.</small>`,'settings')
+ <small>RatLab Gym 2.1 · Backup files exclude your save key.</small>`,'settings')
 }
 function hasOld(){try{return !!localStorage.getItem(BEFORE)}catch{return false}}
 function backup(data,name='gym'){
@@ -348,8 +346,7 @@ document.addEventListener('click',ev=>{
  case 'details':details(k);break;
  case 'day':day=k;render();break;
  case 'switch':S.equip[k]=!S.equip[k];save();render();break;
- case 'preset':S.equip=Object.fromEntries(props.map(q=>[q,k==='Full gym']));save();render();break;
- case 'saveSetup':popup('Save this setup','<form id="savePreset" class="stack"><label>Gym name<input name="gym" placeholder="Hotel or gym name" required maxlength="45"></label><button class="primaryBtn">Save setup</button></form>');break;
+ case 'saveSetup':popup('Save this setup','<form id="savePreset" class="stack"><label>Setup name<input name="gym" placeholder="Setup name" required maxlength="45"></label><button class="primaryBtn">Save setup</button></form>');break;
  case 'loadSetup':{
    const preset=S.setups[k];S.equip=equipment(preset.equip);S.dbmax=convert(+preset.dbmax||0,preset.unit||S.originalUnit,S.unit);
    save();render();toast('Setup loaded');break
